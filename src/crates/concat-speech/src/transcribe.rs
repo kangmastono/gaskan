@@ -454,6 +454,35 @@ fn model_file(dirs: &AppDirs, id: &str) -> Result<PathBuf, String> {
     Ok(models_dir(dirs)?.join(format!("ggml-{id}.bin")))
 }
 
+/// A model bundled with the program itself, in `whisper-models` beside
+/// the executable: the Windows installer ships Small (Multilingual)
+/// there, so auto captions work on first launch with nothing to
+/// download. `None` when this build bundles no such model, which is
+/// every build but that installer - and a portable copy keeps working
+/// the same way, since the folder travels with the program.
+fn bundled_model_file(id: &str) -> Option<PathBuf> {
+    known(id)?;
+    let exe = std::env::current_exe().ok()?;
+    let path = exe
+        .parent()?
+        .join("whisper-models")
+        .join(format!("ggml-{id}.bin"));
+    path.is_file().then_some(path)
+}
+
+/// Where model `id` is read from: the downloaded copy in the app data
+/// when there is one (it is the person's own, and deleting it means
+/// what it says), else the bundled copy beside the program, else the
+/// downloaded copy's path - where it would land, for the messages that
+/// name a missing model.
+fn installed_model_file(dirs: &AppDirs, id: &str) -> Result<PathBuf, String> {
+    let downloaded = model_file(dirs, id)?;
+    if downloaded.is_file() {
+        return Ok(downloaded);
+    }
+    Ok(bundled_model_file(id).unwrap_or(downloaded))
+}
+
 /// Silero VAD v6.2.0 in whisper.cpp's format, from ggml-org/whisper-vad
 /// (MIT; sha256 2aa269b7...6987). It tells whisper where the speech is, so
 /// whisper hears only that and times each caption from where its words
@@ -988,7 +1017,8 @@ impl Transcriber {
                     blurb: model.blurb.to_owned(),
                     english_only: model.english_only,
                     size_bytes: model.approx_bytes,
-                    downloaded: dir.join(format!("ggml-{}.bin", model.id)).is_file(),
+                    downloaded: dir.join(format!("ggml-{}.bin", model.id)).is_file()
+                        || bundled_model_file(model.id).is_some(),
                 })
                 .chain(fast_model_status(dirs))
                 .collect(),
@@ -1013,7 +1043,9 @@ impl Transcriber {
             return crate::parakeet::download(dirs, job.cancel_flag(), &mut progress);
         }
         let destination = model_file(dirs, id)?;
-        if destination.is_file() {
+        // Already here, downloaded or bundled with the program: there
+        // is nothing to fetch.
+        if destination.is_file() || bundled_model_file(id).is_some() {
             return Ok(());
         }
         let estimate = known(id).map(|model| model.approx_bytes).unwrap_or(0);
@@ -1071,6 +1103,9 @@ impl Transcriber {
             return crate::parakeet::delete(dirs);
         }
         let file = model_file(dirs, id)?;
+        if !file.is_file() && bundled_model_file(id).is_some() {
+            return Err("this model is bundled with the program and cannot be removed here".into());
+        }
         let mut loaded = self.model.try_lock().map_err(|_| {
             "a transcription is running - wait for it or cancel it first".to_owned()
         })?;
@@ -1124,7 +1159,7 @@ impl Transcriber {
                     "the fast captions model is not downloaded - see Settings > Transcriber".into(),
                 );
             }
-        } else if !model_file(dirs, &request.model_id)?.is_file() {
+        } else if !installed_model_file(dirs, &request.model_id)?.is_file() {
             return Err(format!(
                 "model {} is not downloaded - see Settings > Transcriber",
                 request.model_id
@@ -1455,7 +1490,7 @@ fn load_whisper<'a>(
     {
         progress(JobStage::Loading);
         cpu_backend()?;
-        let path = model_file(dirs, id)?;
+        let path = installed_model_file(dirs, id)?;
         let mut context_params = WhisperContextParameters::default();
         context_params.use_gpu(gpu);
         let context = WhisperContext::new_with_params(&path, context_params)
@@ -1471,7 +1506,7 @@ fn load_whisper<'a>(
 
 /// Whether whisper model `id` is on disk.
 fn whisper_installed(dirs: &AppDirs, id: &str) -> bool {
-    model_file(dirs, id).is_ok_and(|path| path.is_file())
+    installed_model_file(dirs, id).is_ok_and(|path| path.is_file())
 }
 
 /// The smallest multilingual whisper model on disk: the cheapest ear for

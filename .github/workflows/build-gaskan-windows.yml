@@ -1016,6 +1016,38 @@ jobs:
           }
           Get-ChildItem $dir | Format-Table Name, Length
 
+      # The Whisper Small (Multilingual) model, bundled beside the
+      # program so auto captions work on first launch with nothing to
+      # download: concat-speech looks in whisper-models next to the
+      # executable as well as in the app data. Fetched at build time
+      # from the same pinned upstream the app itself downloads from
+      # (UPSTREAM_COMMIT in concat-speech's transcribe.rs) and checked
+      # against the digest recorded there for "small"; a mismatch
+      # fails the build rather than shipping a model nobody verified.
+      # It is data, not a binary: the instruction-set scan only reads
+      # .exe/.dll files, and both installers take the whole staged
+      # folder, so setup.exe and the .msi carry it alike. It adds
+      # about 488 MB to each.
+      - name: Bundle Whisper model (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "stage\GASKAN-$env:VERSION-windows-${{ matrix.arch }}\whisper-models"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $file = "$dir\ggml-small.bin"
+          $url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.bin"
+          Write-Host "Downloading the bundled Whisper model from $url"
+          Invoke-WebRequest -Uri $url -OutFile $file
+          $digest = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
+          $expected = "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+          if ($digest -ne $expected) {
+            throw "ggml-small.bin digest $digest does not match the pinned $expected"
+          }
+          Write-Host "Bundled model verified: $file ($((Get-Item $file).Length) bytes)"
+
       # Authenticode, with the repository's certificate when it has one:
       # every program and DLL in the folder that does not already carry a
       # valid signature (Microsoft's ONNX Runtime does, and keeps it), here,

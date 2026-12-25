@@ -759,8 +759,13 @@ export component App inherits Window {
                 busy: root.start.busy;
                 version: root.app-version;
                 capcut: root.capcut;
+                aspect: root.start.aspect;
 
                 compose => { root.start-compose(); }
+                compose-aspect(index) => {
+                    root.start-aspect-changed(index);
+                    root.start-compose();
+                }
                 open => { root.start-open(); }
                 import-capcut => { root.start-import-capcut(); }
                 open-settings => { root.open-settings(); }

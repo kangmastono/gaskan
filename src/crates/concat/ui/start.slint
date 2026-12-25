@@ -1389,6 +1389,380 @@ component SideLink inherits Pressable {
     }
 }
 
+// A soft light of colour behind the news card: a radial fade from `tint`
+// to nothing, sized and placed by its parent, so several overlap into one
+// glow the way paint runs together.
+component Glow inherits Rectangle {
+    in property <color> tint;
+    border-radius: self.width / 2;
+    background: @radial-gradient(circle, root.tint 0%, root.tint.with-alpha(0.55) 34%, root.tint.with-alpha(0) 70%);
+}
+
+// ── the Gaskan Bro home ──────────────────────────────────────────────────
+//
+// The launch screen's own brand and furniture, in the shape of a modern
+// editor's home page: a sidebar of destinations, an aspect-ratio row, one
+// big gradient card that starts a project, a feature card beside it and a
+// row of tool tiles over the local projects. Everything drawn here is
+// this app's own — the mark is a white G and a lime play triangle on a
+// black rounded square, drawn in Slint, not anyone else's logo.
+
+// The mark: a white G and a lime play triangle on a black rounded square
+// with a lime edge, at whatever size the page asks for.
+component BrandMark inherits Rectangle {
+    in property <length> size: 44px;
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.size * 0.24;
+    background: #101010;
+    border-width: 1.5px;
+    border-color: #a3e635;
+    clip: true;
+
+    Text {
+        x: root.size * 0.08;
+        y: 0;
+        width: root.size * 0.62;
+        height: root.height;
+        text: "G";
+        color: #ffffff;
+        font-size: root.size * 0.56;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Path {
+        x: root.size * 0.52;
+        y: root.size * 0.24;
+        width: root.size * 0.4;
+        height: root.size * 0.52;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M7 4 L20 12 L7 20 Z";
+        fill: #a3e635;
+    }
+}
+
+// The brand at the sidebar's head: the mark and the name over two lines,
+// the way the reference home page sets its own.
+component BrandHead inherits HorizontalLayout {
+    spacing: 12px;
+
+    VerticalLayout {
+        alignment: center;
+        BrandMark { size: 46px; }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 1px;
+
+        Text {
+            text: "Gaskan";
+            color: Theme.fg;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        Text {
+            text: "Bro";
+            color: Theme.fg;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+    }
+}
+
+// One destination in the sidebar: a mark and a word at the left, the
+// current one on a raised ground, a dot where the reference page puts
+// its "new" mark.
+component NavRow inherits Pressable {
+    in property <Glyph> glyph;
+    in property <string> title;
+    in property <bool> selected;
+    in property <bool> dot;
+
+    label: root.title;
+    radius: 10px;
+    height: 46px;
+    background: root.selected
+        ? Theme.launch-raised
+        : (root.lit || root.down ? Theme.launch-field : Colors.transparent);
+    opacity: root.enabled ? 1.0 : 0.45;
+
+    animate background { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.glyph;
+                size: 17px;
+                weight: root.selected ? 2.2 : 1.9;
+                tint: root.selected ? #2dd4bf : Theme.fg-muted;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.title;
+            color: root.selected || root.lit ? Theme.fg : Theme.fg-muted;
+            font-size: Theme.fs-xl;
+            font-weight: root.selected ? Theme.weight-title : 400;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.dot: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 7px;
+                height: 7px;
+                border-radius: self.width / 2;
+                background: #f43f5e;
+            }
+        }
+    }
+}
+
+// One aspect ratio on the home page's row: the frame's shape drawn small
+// beside its digits, the chosen one ringed in teal.
+component AspectChip inherits Pressable {
+    in property <string> title;
+    in property <float> ratio;
+    in property <bool> selected;
+
+    label: root.title;
+    radius: 8px;
+    height: 36px;
+    width: 86px;
+    background: root.selected ? Theme.launch-field : Theme.launch-raised;
+    border-width: root.selected ? 1.5px : 1px;
+    border-color: root.selected ? #2dd4bf : Theme.line;
+    opacity: root.enabled ? 1.0 : 0.45;
+
+    animate background, border-color { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+
+        if root.ratio > 0: VerticalLayout {
+            alignment: center;
+            FrameShape {
+                ratio: root.ratio;
+                room: 15px;
+                fill: Colors.transparent;
+                tint: root.selected ? #2dd4bf : Theme.fg-muted;
+            }
+        }
+
+        Text {
+            text: root.title;
+            color: root.selected || root.lit ? Theme.fg : Theme.fg-muted;
+            font-size: Theme.fs-lg;
+            font-weight: Theme.weight-title;
+            vertical-alignment: center;
+        }
+
+        if root.ratio == 0: VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Glyph.chevron-down;
+                size: 13px;
+                tint: Theme.fg-muted;
+            }
+        }
+    }
+}
+
+// The big card that starts a project: a teal-to-blue gradient, a plus in
+// a ring and the words low at its left, the way the reference page's
+// card reads.
+component NewProjectCard inherits Pressable {
+    label: I18n.t("start.newProject");
+    radius: 14px;
+    background: @linear-gradient(100deg, #14e0c8 0%, #0ea5e9 55%, #2563eb 100%);
+    clip: true;
+    opacity: root.enabled ? 1.0 : 0.55;
+
+    // A wash of light under the pointer, the card's own hover.
+    Rectangle {
+        background: #ffffff;
+        opacity: root.lit ? 0.08 : 0.0;
+        animate opacity { duration: 160ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    }
+
+    VerticalLayout {
+        padding: 26px;
+        alignment: end;
+        spacing: 14px;
+
+        Rectangle {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border-width: 2.5px;
+            border-color: #0b1220;
+
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Glyph.plus;
+                size: 22px;
+                weight: 2.6;
+                tint: #0b1220;
+            }
+        }
+
+        Text {
+            text: I18n.t("start.newProject");
+            color: #0b1220;
+            font-size: 30px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+    }
+}
+
+// The feature card beside it: this app's own auto captions, karaoke
+// style — the words heard, the spoken one lit. A press starts a project,
+// which is where captions are made.
+component CaptionsCard inherits Pressable {
+    label: I18n.t("mediaPane.autoCaptions");
+    radius: 14px;
+    background: #1b1f27;
+    clip: true;
+    opacity: root.enabled ? 1.0 : 0.55;
+
+    Glow { x: -root.width * 0.4; y: -root.height * 0.5; width: root.width * 1.1; height: self.width; tint: #134e4a; }
+    Glow { x: root.width * 0.45; y: root.height * 0.35; width: root.width * 0.9; height: self.width; tint: #1e3a8a; }
+
+    Rectangle {
+        background: #ffffff;
+        opacity: root.lit ? 0.06 : 0.0;
+        animate opacity { duration: 160ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    }
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                horizontal-stretch: 1;
+                text: I18n.t("mediaPane.autoCaptions");
+                color: #ffffff;
+                font-size: 21px;
+                font-weight: 600;
+                letter-spacing: -0.3px;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: badge.preferred-width + 16px;
+                    height: 22px;
+                    border-radius: self.height / 2;
+                    background: #0d9488;
+
+                    badge := Text {
+                        text: "Karaoke";
+                        color: #ffffff;
+                        font-size: Theme.fs-sm;
+                        font-weight: Theme.weight-title;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Lyrics and subtitles from the voice itself, word by word, on this machine.";
+            color: #ffffff;
+            opacity: 0.78;
+            font-size: Theme.fs-lg;
+            wrap: word-wrap;
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        // A karaoke line, drawn: the word being sung lit lime.
+        HorizontalLayout {
+            spacing: 7px;
+
+            for word[index] in ["Kasih", "tak", "sampai", "di", "hati"]: Rectangle {
+                width: word-text.preferred-width + 16px;
+                height: 28px;
+                border-radius: 7px;
+                background: index == 2 ? #a3e635 : #ffffff1f;
+
+                word-text := Text {
+                    text: word;
+                    color: index == 2 ? #101010 : #ffffff;
+                    font-size: Theme.fs-lg;
+                    font-weight: Theme.weight-title;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// One tool tile under the cards: a mark over its name, on the panel's
+// raised ground.
+component ToolTile inherits Pressable {
+    in property <Glyph> glyph;
+    in property <string> title;
+
+    label: root.title;
+    radius: 12px;
+    height: 92px;
+    background: root.lit || root.down ? Theme.launch-field : Theme.launch-raised;
+    opacity: root.enabled ? 1.0 : 0.45;
+
+    animate background { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        padding-left: 8px;
+        padding-right: 8px;
+
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.glyph;
+                size: 24px;
+                weight: 1.8;
+                tint: root.lit ? Theme.fg : Theme.fg-muted;
+            }
+        }
+
+        Text {
+            text: root.title;
+            color: root.lit ? Theme.fg : Theme.fg-muted;
+            font-size: Theme.fs-lg;
+            font-weight: Theme.weight-title;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
 // A word that goes somewhere: the version line's release notes.
 component TextLink inherits Pressable {
     in property <string> text;
@@ -1664,15 +2038,6 @@ global Links {
     out property <[HomeLink]> desk: [docs, keys, code, chat, report];
 }
 
-// A soft light of colour behind the news card: a radial fade from `tint`
-// to nothing, sized and placed by its parent, so several overlap into one
-// glow the way paint runs together.
-component Glow inherits Rectangle {
-    in property <color> tint;
-    border-radius: self.width / 2;
-    background: @radial-gradient(circle, root.tint 0%, root.tint.with-alpha(0.55) 34%, root.tint.with-alpha(0) 70%);
-}
-
 // Concat's home on the web, as a card of warm light: orange running into
 // rose, magenta and a deep violet, with the line in large white type over
 // it. Its own colours in either theme - it is a picture, not a surface -
@@ -1765,8 +2130,14 @@ component WideHome inherits Rectangle {
     in property <string> version;
     /// CapCut has drafts on this machine, which can come in as projects.
     in property <bool> capcut;
+    /// The new-project sheet's aspect index (see ASPECTS in Rust), so the
+    /// home page's ratio row starts where the sheet last left it.
+    in property <int> aspect;
 
     callback compose();
+    /// Compose with an aspect index picked on the home page: the sheet
+    /// opens already wearing that frame.
+    callback compose-aspect(index: int);
     callback open();
     callback import-capcut();
     callback open-recent(path: string);
@@ -1775,6 +2146,10 @@ component WideHome inherits Rectangle {
     callback search-edited(query: string);
     callback sort-changed(sort: int);
     callback link(name: string);
+
+    /// The ratio picked on this page: 0 is 16:9, 1 is 9:16, the same
+    /// indices the sheet's ladder uses.
+    property <int> chosen-aspect: root.aspect;
 
     /// Between the panels, and between them and the window's edges.
     property <length> gutter: 12px;
@@ -1798,34 +2173,46 @@ component WideHome inherits Rectangle {
         border-radius: 18px;
         background: Theme.launch-panel;
 
-        property <int> verbs: root.capcut ? 3 : 2;
-        property <length> verbs-h: self.verbs * 44px + (self.verbs - 1) * 8px;
-        property <length> links-h: Links.desk.length * 34px;
-        property <length> news-h: 156px;
-        /// The news card is the one thing here a short window can do
-        /// without: the verbs and the links keep their room first.
-        property <bool> news: self.height >= self.verbs-h + self.links-h + self.news-h + 64px;
-
         VerticalLayout {
-            padding: 12px;
+            padding: 18px;
             spacing: 8px;
 
-            SideButton {
-                primary: true;
+            BrandHead { }
+
+            Rectangle { height: 26px; }
+
+            NavRow {
                 glyph: Glyph.plus;
-                title: I18n.t("start.newProject");
+                title: "Create Project";
+                selected: true;
                 enabled: !root.busy;
-                clicked => { root.compose(); }
+                clicked => { root.compose-aspect(root.chosen-aspect); }
             }
 
-            SideButton {
-                glyph: Glyph.folder;
-                title: I18n.t("start.openProject");
-                enabled: !root.busy;
-                clicked => { root.open(); }
+            // No cloud or hub service stands behind these two yet: they
+            // hold the reference page's shape and do nothing when
+            // pressed, rather than pretending.
+            NavRow {
+                glyph: Glyph.import;
+                title: "Gaskan Cloud";
             }
 
-            if root.capcut: SideButton {
+            NavRow {
+                glyph: Glyph.sparkle;
+                title: "Creator Hub";
+                dot: true;
+            }
+
+            // The toolbox is the keyboard shortcuts page in Settings:
+            // a real page, reached by the link name Rust knows.
+            NavRow {
+                glyph: Glyph.settings;
+                title: "Toolbox";
+                enabled: !root.busy;
+                clicked => { root.link("shortcuts"); }
+            }
+
+            if root.capcut: NavRow {
                 glyph: Glyph.import;
                 title: I18n.t("start.importCapcut");
                 enabled: !root.busy;
@@ -1834,20 +2221,73 @@ component WideHome inherits Rectangle {
 
             Rectangle { vertical-stretch: 1; }
 
-            if side.news: NewsCard {
-                height: side.news-h;
-                small: true;
-                title: I18n.t("start.onTheWeb");
-                note: I18n.t("start.onTheWebNote");
-                clicked => { root.link("website"); }
-            }
+            // The account-style card at the sidebar's foot, as the
+            // reference page signs its own: a grey rounded card, a
+            // circular avatar silhouette drawn here, the name and a
+            // small credit under it. There is no account system behind
+            // it and it does not pretend otherwise: it is a name card,
+            // not a login.
+            Rectangle {
+                height: 64px;
+                border-radius: 12px;
+                background: Theme.launch-raised;
+                clip: true;
 
-            VerticalLayout {
-                padding-top: 4px;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 11px;
 
-                for item in Links.desk: SideLink {
-                    item: item;
-                    clicked => { root.link(item.name); }
+                    VerticalLayout {
+                        alignment: center;
+
+                        // The silhouette: a head and shoulders in a disc.
+                        Rectangle {
+                            width: 42px;
+                            height: 42px;
+                            border-radius: self.width / 2;
+                            background: #3a3f47;
+                            clip: true;
+
+                            Rectangle {
+                                x: (parent.width - self.width) / 2;
+                                y: 8px;
+                                width: 15px;
+                                height: 15px;
+                                border-radius: self.width / 2;
+                                background: #14171c;
+                            }
+
+                            Rectangle {
+                                x: (parent.width - self.width) / 2;
+                                y: 26px;
+                                width: 26px;
+                                height: 22px;
+                                border-radius: 13px;
+                                background: #14171c;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 1px;
+
+                        Text {
+                            text: "Kangtono";
+                            color: Theme.fg;
+                            font-size: Theme.fs-xl;
+                            font-weight: Theme.weight-title;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: "by kangtono";
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-sm;
+                            overflow: elide;
+                        }
+                    }
                 }
             }
         }
@@ -1878,18 +2318,192 @@ component WideHome inherits Rectangle {
                 alignment: start;
 
                 // ── the head ─────────────────────────────────────────
-                // One row: the greeting, which is the projects' heading,
-                // and at its end what works on them - the order and the
-                // search - once there are more than a page of them: by
-                // the time there are more than a screen holds, the eye is
-                // not a search.
-                if !root.stacked: HorizontalLayout {
-                    height: 44px;
+                // The aspect ratio the next project will wear, and Open
+                // Project at the row's end.
+                HorizontalLayout {
+                    height: 40px;
                     spacing: 10px;
 
-                    Greeting {
-                        returning: root.recents-total > 0;
-                        font-size: root.greeting-size;
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: "Aspect ratio";
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-lg;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        AspectChip {
+                            title: "16:9";
+                            ratio: 16 / 9;
+                            selected: root.chosen-aspect == 0;
+                            enabled: !root.busy;
+                            clicked => { root.chosen-aspect = 0; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        AspectChip {
+                            title: "9:16";
+                            ratio: 9 / 16;
+                            selected: root.chosen-aspect == 1;
+                            enabled: !root.busy;
+                            clicked => { root.chosen-aspect = 1; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        // Every other shape lives on the sheet's ladder:
+                        // More opens the sheet, where they all are.
+                        AspectChip {
+                            title: "More";
+                            ratio: 0;
+                            selected: root.chosen-aspect > 1;
+                            enabled: !root.busy;
+                            clicked => { root.compose-aspect(root.chosen-aspect); }
+                        }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    VerticalLayout {
+                        alignment: center;
+                        PillButton {
+                            glyph: Glyph.folder;
+                            label: I18n.t("start.openProject");
+                            enabled: !root.busy;
+                            clicked => { root.open(); }
+                        }
+                    }
+                }
+
+                Rectangle { height: 18px; }
+
+                // The two cards: New Project in gradient, auto captions
+                // beside it. On a panel too narrow for both, they stack.
+                if !root.stacked: HorizontalLayout {
+                    height: 238px;
+                    spacing: 14px;
+
+                    NewProjectCard {
+                        horizontal-stretch: 3;
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+
+                    CaptionsCard {
+                        horizontal-stretch: 2;
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+                }
+
+                if root.stacked: VerticalLayout {
+                    spacing: 14px;
+
+                    NewProjectCard {
+                        height: 190px;
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+
+                    CaptionsCard {
+                        height: 190px;
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+                }
+
+                Rectangle { height: 14px; }
+
+                // The tool tiles. Audio and Image start a project, which
+                // is where media is brought in; the two Smart tiles hold
+                // the reference page's shape — no such AI stands behind
+                // them yet, so they start a project too rather than
+                // pretending; the dots tile opens the sheet, where every
+                // shape and rate is.
+                HorizontalLayout {
+                    spacing: 12px;
+
+                    ToolTile {
+                        horizontal-stretch: 1;
+                        glyph: Glyph.music;
+                        title: "Audio to Video";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+
+                    ToolTile {
+                        horizontal-stretch: 1;
+                        glyph: Glyph.film;
+                        title: "Smart Short Clips";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+
+                    ToolTile {
+                        horizontal-stretch: 1;
+                        glyph: Glyph.razor;
+                        title: "Smart Scene Cut";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+
+                    ToolTile {
+                        horizontal-stretch: 1;
+                        glyph: Glyph.image;
+                        title: "Image to Video";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+
+                    ToolTile {
+                        width: 64px;
+                        glyph: Glyph.more;
+                        title: "";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(root.chosen-aspect); }
+                    }
+                }
+
+                Rectangle { height: 30px; }
+
+                // ── local projects ───────────────────────────────────
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 10px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: "Local Projects";
+                            color: #2dd4bf;
+                            font-size: 19px;
+                            font-weight: Theme.weight-title;
+                        }
+                    }
+
+                    if root.recents-total > 0: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: count-text.preferred-width + 14px;
+                            height: 20px;
+                            border-radius: self.height / 2;
+                            background: Theme.launch-field;
+
+                            count-text := Text {
+                                text: "\{root.recents-total}";
+                                color: Theme.fg-muted;
+                                font-family: Theme.font-technical;
+                                font-size: Theme.fs-sm;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
                     }
 
                     Rectangle { horizontal-stretch: 1; }
@@ -1913,53 +2527,6 @@ component WideHome inherits Rectangle {
                             placeholder: I18n.t("start.searchProjects");
                             edited(text) => { root.search-edited(text); }
                         }
-                    }
-                }
-
-                // The same, in a panel too narrow for one row - a small
-                // window, or a language with longer words: the greeting
-                // over the tools, the search taking what the order leaves.
-                if root.stacked: VerticalLayout {
-                    spacing: 14px;
-
-                    HorizontalLayout {
-                        alignment: start;
-                        Greeting {
-                            returning: root.recents-total > 0;
-                            font-size: root.greeting-size;
-                            max-width: main.width - 2 * root.inset;
-                            wrap: word-wrap;
-                        }
-                    }
-
-                    if root.searchable: HorizontalLayout {
-                        spacing: 10px;
-
-                        SearchField {
-                            horizontal-stretch: 1;
-                            sunken: true;
-                            text: root.query;
-                            placeholder: I18n.t("start.searchProjects");
-                            edited(text) => { root.search-edited(text); }
-                        }
-
-                        SortSwitch {
-                            first: I18n.t("start.sortRecent");
-                            second: I18n.t("start.sortName");
-                            current: root.sort;
-                            changed(index) => { root.sort-changed(index); }
-                        }
-                    }
-                }
-
-                // What Concat is, for someone who has just met it.
-                if root.recents-total == 0: VerticalLayout {
-                    padding-top: 6px;
-                    Text {
-                        text: I18n.t("start.welcomeNote");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-xl;
-                        wrap: word-wrap;
                     }
                 }
 
@@ -2036,6 +2603,10 @@ component NarrowHome inherits Rectangle {
             padding-top: 24px;
             padding-bottom: 28px;
             alignment: start;
+
+            BrandHead { }
+
+            Rectangle { height: 18px; }
 
             HorizontalLayout {
                 spacing: 8px;
@@ -2146,14 +2717,6 @@ component NarrowHome inherits Rectangle {
 
             Rectangle { height: 32px; }
 
-            NewsCard {
-                height: 150px;
-                compact: true;
-                title: I18n.t("start.onTheWeb");
-                note: I18n.t("start.onTheWebNote");
-                clicked => { root.link("website"); }
-            }
-
             Rectangle { height: 12px; }
 
             // The page's links, as the sidebar's foot has them on a desk:
@@ -2194,9 +2757,13 @@ export component StartScreen inherits Rectangle {
     in property <string> version;
     /// CapCut has drafts on this machine.
     in property <bool> capcut;
+    /// The new-project sheet's aspect index, for the ratio row.
+    in property <int> aspect;
 
     /// Put up the sheet a new project is described on.
     callback compose();
+    /// Put it up wearing an aspect picked on the home page.
+    callback compose-aspect(index: int);
     /// Open a project that already exists, picked from disk.
     callback open();
     /// Make a project of a CapCut draft, picked from CapCut's drafts.
@@ -2225,7 +2792,9 @@ export component StartScreen inherits Rectangle {
         busy: root.busy;
         version: root.version;
         capcut: root.capcut;
+        aspect: root.aspect;
         compose => { root.compose(); }
+        compose-aspect(index) => { root.compose-aspect(index); }
         open => { root.open(); }
         import-capcut => { root.import-capcut(); }
         open-recent(path) => { root.open-recent(path); }
