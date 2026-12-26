@@ -19,12 +19,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-const MANIFEST: &str = "concat.json";
+const MANIFEST: &str = "gaskan.json";
 /// The manifest's earlier names, newest first. Projects created before a
 /// rename keep theirs forever: the manifest is read and written under the
 /// name it has, and only brand-new projects get the current one. A rename
 /// must never orphan an edit.
-const LEGACY_MANIFESTS: &[&str] = &["wolfcut.json"];
+const LEGACY_MANIFESTS: &[&str] = &["concat.json", "wolfcut.json"];
 
 /// The manifest file this project actually uses: the current name, a legacy
 /// name if that is what exists, the current name for a fresh folder.
@@ -439,10 +439,20 @@ static NEXT_TEMPORARY: AtomicU64 = AtomicU64::new(0);
 /// interrupted halfway is worse than no save at all - a truncated manifest
 /// loses the project, while a failed rename leaves the previous one intact.
 fn write_manifest(root: &Path, encoded: &[u8]) -> Result<(), String> {
-    let manifest = manifest_path(root);
+    // Always the current name: a project still carrying a legacy manifest
+    // (concat.json) moves to gaskan.json on its first save, and the old
+    // file goes only once the new one is safely in place.
+    let manifest = root.join(MANIFEST);
     let mut temporary = Temporary::open(root, MANIFEST)?;
     temporary.write(encoded)?;
-    temporary.commit(&manifest)
+    temporary.commit(&manifest)?;
+    for legacy in LEGACY_MANIFESTS {
+        let old = root.join(legacy);
+        if old.is_file() {
+            let _ = std::fs::remove_file(old);
+        }
+    }
+    Ok(())
 }
 
 /// True when a document carries no edit state at all - the settings-only
@@ -488,7 +498,7 @@ pub fn opened_copy_path(root: &Path) -> PathBuf {
     let stem = manifest
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "concat".to_owned());
+        .unwrap_or_else(|| "gaskan".to_owned());
     root.join(format!("{stem}.opened.json"))
 }
 
@@ -514,7 +524,7 @@ pub fn earlier_copy_path(root: &Path) -> PathBuf {
     let stem = manifest
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "concat".to_owned());
+        .unwrap_or_else(|| "gaskan".to_owned());
     root.join(format!("{stem}.earlier.json"))
 }
 
@@ -598,6 +608,22 @@ pub fn save_document_ordered(
     }
     concat_doc::save::save_document(document_file, document)
         .map_err(|error| format!("could not save {}: {error}", document_file.display()))?;
+    // The document now lives under its current name; a legacy
+    // project.concat beside it is the pre-rename copy and goes, so the
+    // folder carries no Concat name any more.
+    if document_file
+        .file_name()
+        .is_some_and(|name| name == crate::session::DOCUMENT)
+    {
+        let legacy = root.join(crate::session::LEGACY_DOCUMENT);
+        if legacy.is_file() {
+            let _ = std::fs::remove_file(legacy);
+        }
+        let legacy_opened = root.join("project.opened.concat");
+        if legacy_opened.is_file() {
+            let _ = std::fs::remove_file(legacy_opened);
+        }
+    }
     let canvas = frame.canvas;
     let manifest = Manifest {
         concat: env!("CARGO_PKG_VERSION").to_owned(),
@@ -616,7 +642,7 @@ pub fn save_document_ordered(
     // Rewritten only when it says something new: most saves change the
     // edit and not the name.
     let current = std::fs::read(manifest_path(root)).ok();
-    if current.as_deref() != Some(encoded.as_slice()) {
+    if current.as_deref() != Some(encoded.as_slice()) || !root.join(MANIFEST).is_file() {
         write_manifest(root, &encoded)?;
     }
     state.written.store(ticket.0, Ordering::Release);

@@ -17,6 +17,8 @@ import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 import { SourcePreview } from "source-preview.slint";
 import { Sounds, SoundList, VoiceList } from "audio-page.slint";
 import { CaptionsForm, CaptionsSheetData } from "../dialogs/captions.slint";
+import { LoopData, LoopPage } from "loop-page.slint";
+export { LoopData }
 
 export { SourcePreview }
 
@@ -2161,6 +2163,22 @@ export component MediaPane inherits Rectangle {
     /// Effects and Filters pages: read the user's effects folder again.
     callback reload-packages();
 
+    /// The Loop page: its state, and everything it reports. The page
+    /// sits before Penyesuaian in the strip, as Kang asked.
+    in property <LoopData> loop-data;
+    property <length> loop-mask-y;
+    property <length> loop-motion-y;
+    property <length> loop-visual-y;
+    property <length> loop-overlay-y;
+    callback loop-shown(shown: bool);
+    callback loop-tool(tool: int);
+    callback loop-motion(motion: int);
+    callback loop-set(key: string, value: float);
+    callback loop-anchor-preset(preset: int);
+    callback loop-action(name: string);
+    callback loop-visual-camera(camera: int);
+    callback loop-overlay-kind(kind: int);
+
     /// The corner button: show something else in this pane's seat.
     callback pane-picked(kind: PaneKind);
     /// Which seat this pane is in. It travels no further than the corner
@@ -2175,7 +2193,10 @@ export component MediaPane inherits Rectangle {
     property <int> tab;
     /// The Audio page is up, or not: a drop of sound files on the window
     /// goes into the library while it is.
-    changed tab => { Sounds.shown(root.tab == 8); }
+    changed tab => {
+        Sounds.shown(root.tab == 8);
+        root.loop-shown(root.tab == 10);
+    }
     /// The Audio page's shelf: 0 = Mine, 10 = Voices, 11 = Styles. 1 was
     /// Concat's own sounds, off the page until their list is published (#60).
     property <int> audio-category;
@@ -2357,6 +2378,14 @@ export component MediaPane inherits Rectangle {
                             label: I18n.t("mediaPane.filters");
                             current: root.tab == 5;
                             clicked => { root.tab = 5; }
+                        }
+                        // Before Penyesuaian, as Kang asked: the Loop
+                        // page, mask tools and motion panel.
+                        LibraryTab {
+                            glyph: Glyph.reverse;
+                            label: I18n.t("loop.loop");
+                            current: root.tab == 10;
+                            clicked => { root.tab = 10; }
                         }
                         // Beside Filters: the page
                         // number is the last one handed out, not the place.
@@ -2900,6 +2929,37 @@ export component MediaPane inherits Rectangle {
                         }
                     }
 
+                    if root.tab == 10: VerticalLayout {
+                        spacing: 1px;
+                        CategoryHeading {
+                            height: 26px;
+                            title: I18n.t("loop.loop");
+                            open: true;
+                            toggled => { }
+                        }
+                        CategoryRow {
+                            height: 24px;
+                            label: I18n.t("loop.maskPanel");
+                            current: true;
+                            clicked => { pages.offset = -root.loop-mask-y; }
+                        }
+                        CategoryRow {
+                            height: 24px;
+                            label: I18n.t("loop.motionPanel");
+                            clicked => { pages.offset = -root.loop-motion-y; }
+                        }
+                        CategoryRow {
+                            height: 24px;
+                            label: I18n.t("loop.visualPanel");
+                            clicked => { pages.offset = -root.loop-visual-y; }
+                        }
+                        CategoryRow {
+                            height: 24px;
+                            label: I18n.t("loop.overlayPanel");
+                            clicked => { pages.offset = -root.loop-overlay-y; }
+                        }
+                    }
+
                     // Adjustments: the layer that grades everything beneath
                     // it, and the user's own tables beside it.
                     if root.tab == 7: VerticalLayout {
@@ -2953,6 +3013,21 @@ export component MediaPane inherits Rectangle {
                 x: root.sidebar + 1px;
                 width: Math.max(0px, parent.width - root.sidebar - 1px);
                 height: parent.height;
+
+                if root.tab == 10: LoopPage {
+                    mask-y <=> root.loop-mask-y;
+                    motion-y <=> root.loop-motion-y;
+                    visual-y <=> root.loop-visual-y;
+                    overlay-y <=> root.loop-overlay-y;
+                    data: root.loop-data;
+                    tool-picked(tool) => { root.loop-tool(tool); }
+                    motion-picked(motion) => { root.loop-motion(motion); }
+                    set(key, value) => { root.loop-set(key, value); }
+                    anchor-preset(preset) => { root.loop-anchor-preset(preset); }
+                    action(name) => { root.loop-action(name); }
+                    visual-camera(camera) => { root.loop-visual-camera(camera); }
+                    overlay-kind(kind) => { root.loop-overlay-kind(kind); }
+                }
 
                 if root.tab == 0: HorizontalLayout {
                     padding: 8px;

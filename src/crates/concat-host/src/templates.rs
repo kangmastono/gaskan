@@ -30,7 +30,9 @@ use serde::{Deserialize, Serialize};
 use crate::{media, projects};
 
 const MANIFEST: &str = "template.json";
-const DOCUMENT: &str = "template.concat";
+const DOCUMENT: &str = "template.gaskan";
+/// The template document's earlier name, read when it is all there is.
+const LEGACY_DOCUMENT: &str = "template.concat";
 const ASSETS: &str = "assets";
 const POSTER: &str = "poster.jpg";
 
@@ -214,7 +216,11 @@ pub fn list(config: &Path) -> Vec<TemplateInfo> {
 
 /// A bundle's document.
 fn read_document(root: &Path) -> Result<Document<Model>, String> {
-    let file = root.join(DOCUMENT);
+    let file = if root.join(DOCUMENT).is_file() {
+        root.join(DOCUMENT)
+    } else {
+        root.join(LEGACY_DOCUMENT)
+    };
     let bytes = std::fs::read(&file)
         .map_err(|error| format!("could not read {}: {error}", file.display()))?;
     concat_doc::file::read(&bytes)

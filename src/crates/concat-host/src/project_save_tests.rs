@@ -104,7 +104,7 @@ fn a_save_writes_the_whole_document_and_leaves_nothing_else() {
     );
 
     let mut expected = before;
-    expected.insert("concat.json".to_owned());
+    expected.insert("gaskan.json".to_owned());
     assert_eq!(names(&root), expected, "only the manifest was added");
     assert_eq!(
         std::fs::read(root.join("notes.txt")).expect("still there"),
@@ -143,7 +143,7 @@ fn a_manifest_under_its_older_name_is_written_under_that_name() {
     .expect("parses");
     assert_eq!(written, document);
     assert!(
-        !root.join("concat.json").exists(),
+        !root.join("gaskan.json").exists(),
         "no second manifest appears beside it"
     );
     assert_eq!(names(&root), BTreeSet::from(["wolfcut.json".to_owned()]));
@@ -155,11 +155,11 @@ fn leftover_temporaries_neither_stop_a_save_nor_are_read() {
     let root = film(&scratch);
     let pid = std::process::id();
     let mut leftovers = vec![
-        "concat.json.saving".to_owned(),
-        "concat.json.saving.1.0".to_owned(),
-        "concat.json.saving.1.1".to_owned(),
+        "gaskan.json.saving".to_owned(),
+        "gaskan.json.saving.1.0".to_owned(),
+        "gaskan.json.saving.1.1".to_owned(),
     ];
-    leftovers.extend((0..8).map(|n| format!("concat.json.saving.{pid}.{n}")));
+    leftovers.extend((0..8).map(|n| format!("gaskan.json.saving.{pid}.{n}")));
     for name in &leftovers {
         std::fs::write(root.join(name), b"{ \"label\": \"half").expect("a crash's leftover");
     }
@@ -224,7 +224,7 @@ fn an_earlier_capture_written_late_is_skipped_not_failed() {
         "a newer capture still lands"
     );
     assert_eq!(label_on_disk(&root), "fourth");
-    assert_eq!(names(&root), BTreeSet::from(["concat.json".to_owned()]));
+    assert_eq!(names(&root), BTreeSet::from(["gaskan.json".to_owned()]));
 }
 
 #[test]
@@ -262,7 +262,7 @@ fn many_writers_at_once_leave_the_newest_capture() {
         "the newest capture always lands"
     );
     assert_eq!(label_on_disk(&root), format!("w{}", WRITERS - 1));
-    assert_eq!(names(&root), BTreeSet::from(["concat.json".to_owned()]));
+    assert_eq!(names(&root), BTreeSet::from(["gaskan.json".to_owned()]));
 }
 
 #[test]
@@ -315,7 +315,7 @@ fn a_reader_never_sees_half_a_document() {
         .join()
         .expect("the reader never saw a broken document");
     assert!(seen > 0, "the reader read at least once");
-    assert_eq!(names(&root), BTreeSet::from(["concat.json".to_owned()]));
+    assert_eq!(names(&root), BTreeSet::from(["gaskan.json".to_owned()]));
 }
 
 #[test]
@@ -376,9 +376,9 @@ fn a_failed_write_does_not_count_as_written() {
     let path = text(&root);
     let older = projects::ticket();
     let newer = projects::ticket();
-    std::fs::create_dir(root.join("concat.json")).expect("a block at the manifest");
+    std::fs::create_dir(root.join("gaskan.json")).expect("a block at the manifest");
     projects::save_ordered(&path, &page("newer", 1), newer).expect_err("cannot land");
-    std::fs::remove_dir(root.join("concat.json")).expect("the block goes");
+    std::fs::remove_dir(root.join("gaskan.json")).expect("the block goes");
     assert_eq!(
         projects::save_ordered(&path, &page("older", 1), older).expect("writes"),
         Saved::Written,
@@ -493,14 +493,14 @@ fn autosaves_queued_before_a_close_never_land_after_it() {
 fn a_directory_where_the_manifest_goes_fails_and_is_left_alone() {
     let scratch = tempfile::tempdir().expect("scratch");
     let root = film(&scratch);
-    let manifest = root.join("concat.json");
+    let manifest = root.join("gaskan.json");
     std::fs::create_dir(&manifest).expect("a directory in the way");
     std::fs::write(manifest.join("keep.txt"), b"keep").expect("something in it");
     let before = names(&root);
 
     let error = projects::save(&text(&root), &page("blocked", 1)).expect_err("cannot land");
     assert!(
-        error.contains("concat.json"),
+        error.contains("gaskan.json"),
         "the error names the file it failed on: {error}"
     );
     assert!(manifest.is_dir());
@@ -558,7 +558,7 @@ fn opening_never_mistakes_a_broken_manifest_for_an_empty_project() {
     let broken = scratch.path().join("Broken");
     std::fs::create_dir_all(&broken).expect("folder");
     std::fs::write(
-        broken.join("concat.json"),
+        broken.join("gaskan.json"),
         b"{ \"concat\": \"0.2\", \"name\": \"Cut",
     )
     .expect("a manifest cut short");

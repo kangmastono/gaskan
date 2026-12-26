@@ -19,7 +19,10 @@ use crate::ui::StartData;
 /// Everything that can happen to the launch screen's sheet.
 #[derive(Clone, Debug)]
 pub enum StartMsg {
-    /// Put up the sheet a new project is described on.
+    /// Make a new project at once, with the defaults, and open it: no
+    /// sheet is put up. The aspect is the one the launch screen already
+    /// chose; the size, rate and canvas are the defaults, and the name
+    /// and place are the ones this pane already holds.
     Compose,
     /// Take it down, keeping what was typed for next time.
     Dismiss,
@@ -94,13 +97,8 @@ pub fn shown<'a>(
     shown
 }
 
-/// The official site, which the guides and the developer docs are pages of:
-/// the same site as [`HOME`], under its own paths.
-const SITE: &str = "https://concatapp.com";
-/// Concat's home on the web: its library and its forum.
-const HOME: &str = "https://concatapp.com/";
 /// The repository: the code, the issues, the releases.
-pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
+pub const REPOSITORY: &str = "https://github.com/kangmastono/gaskan";
 
 /// Where each of the launch screen's links goes, by the name the screen
 /// sends. One table, so a moved page is one line here. Every address is a
@@ -109,13 +107,7 @@ pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
 /// "shortcuts" is not here: it opens Settings, not a page.
 pub fn link(name: &str) -> Option<String> {
     Some(match name {
-        "guides" => format!("{SITE}/guides/"),
-        "report" => format!("{SITE}/guides/report-a-problem/"),
         "github" => REPOSITORY.to_owned(),
-        // The gradient card: Concat's home on the web.
-        "website" => HOME.to_owned(),
-        // The invite the README carries.
-        "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
         // The notes for the release this build is, under the tag the
         // release workflow pushes.
         "release-notes" => format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
@@ -125,9 +117,10 @@ pub fn link(name: &str) -> Option<String> {
 
 /// The sheet on the launch screen.
 pub struct StartPane {
-    /// The sheet is up. Down again once the project it describes opens,
-    /// and not before: a create that fails keeps the form, and its notice,
-    /// on screen.
+    /// The sheet is up. Nothing puts it up any more - [`StartMsg::Compose`]
+    /// makes the project directly - so this stays down; it is kept so the
+    /// sheet's own messages ([`StartMsg::Create`], [`StartMsg::Dismiss`])
+    /// remain harmless if they are ever sent.
     pub composing: bool,
     pub name: String,
     pub location: String,
@@ -151,9 +144,10 @@ pub struct StartPane {
     pub query: String,
     /// [`SORT_RECENT`] or [`SORT_NAME`].
     pub sort: i32,
-    /// Media dropped on the launch screen, waiting for the project the
-    /// sheet is about to make: imported into it once it opens, and let go
-    /// if the sheet is put down instead.
+    /// Media dropped on the launch screen, waiting for the project
+    /// [`StartMsg::Compose`] is about to make: imported into it once it
+    /// opens. Kept if making it fails, so the next press tries again
+    /// with the same files.
     pub dropped: Vec<PathBuf>,
 }
 
@@ -232,12 +226,29 @@ impl StartPane {
     pub fn update(&mut self, msg: StartMsg, studio: &mut Studio) {
         match msg {
             StartMsg::Compose => {
-                self.composing = true;
-                // A name somebody typed is kept for next time; one this
-                // sheet made up moves on past the folders already there.
+                // Straight into the editor, no sheet: the project is made
+                // now, with the defaults. The aspect is the launch
+                // screen's own choice, already set by AspectChanged; the
+                // size is 1080p, the rate and canvas the defaults, and
+                // the place the one already held - Desktop/GASKAN, or
+                // where the last project went. Project settings can be
+                // changed inside the editor afterwards.
+                self.composing = false;
+                self.error.clear();
+                self.size = 1;
+                self.rate = 3;
+                self.canvas = [0, 0, 0, 255];
+                if self.location.trim().is_empty() {
+                    self.location = default_location();
+                }
+                // A name somebody typed is kept; one this pane made up
+                // moves on past the folders already there.
                 if is_untitled(&self.name) {
                     self.name = self.free_untitled();
                 }
+                // A failure is reported by toast in `create`, since
+                // there is no sheet to show it in.
+                self.create(studio);
             }
             StartMsg::Dismiss => {
                 self.composing = false;
@@ -290,7 +301,15 @@ impl StartPane {
                 );
             }
             StartMsg::FolderChosen(folder) => self.location = folder,
-            StartMsg::Create => self.create(studio),
+            // The sheet's own button. The sheet never comes up now -
+            // Compose creates directly - so this only acts while it is
+            // up; a Create sent after a drop, which already made its
+            // project through Compose, must not make a second one.
+            StartMsg::Create => {
+                if self.composing {
+                    self.create(studio);
+                }
+            }
             StartMsg::Open => self.open(),
             StartMsg::OpenChosen(folder) => Self::open_chosen(&folder, &self.location, studio),
             StartMsg::ImportCapcut => {
@@ -364,8 +383,8 @@ impl StartPane {
 
     /// Files or folders dropped on the launch screen. A project folder
     /// among them opens, the first if there are several, as Open would;
-    /// anything else is media, and puts up the new-project sheet with the
-    /// files waiting to go into the project it makes.
+    /// anything else is media, and makes a new project at once, through
+    /// Compose, with the files imported into it once it opens.
     fn dropped_on(&mut self, paths: Vec<PathBuf>, studio: &mut Studio) {
         if self.busy {
             return;
@@ -384,20 +403,19 @@ impl StartPane {
             studio.notify(&t("start.dropNothingToOpen"), true);
             return;
         }
-        // A second drop while the sheet is up adds to the first.
+        // Files left over from a drop whose project could not be made
+        // stay in the list, so this drop adds to them and tries again.
         for path in media {
             if !self.dropped.contains(&path) {
                 self.dropped.push(path);
             }
         }
-        if !self.composing {
-            self.update(StartMsg::Compose, studio);
-        }
+        self.update(StartMsg::Compose, studio);
     }
 
-    /// Makes the project the sheet describes and opens it. The sheet comes
-    /// down with the project open behind it; a failure leaves it up, with
-    /// the reason in its notice.
+    /// Makes the project this pane describes and opens it. A failure is
+    /// reported by toast - there is no sheet to show it in - and also
+    /// kept in `error`, where callers that check it still find it.
     fn create(&mut self, studio: &mut Studio) {
         let name = self.name.trim().to_owned();
         let name = if name.is_empty() {
@@ -409,13 +427,12 @@ impl StartPane {
         let (num, den) = self.rate();
         if self.location.trim().is_empty() {
             self.error = t("start.chooseWhereProjectFolder");
+            studio.notify(&self.error.clone(), true);
             return;
         }
         let opened = projects::create(&self.location, &name, width, height, num, den, self.canvas)
             .inspect_err(|error| {
-                log::error!(
-                    "project: making {name} failed: {error}; the new-project sheet stays up"
-                );
+                log::error!("project: making {name} failed: {error}");
             })
             .and_then(|info| studio.open_project(info));
         self.busy = false;
@@ -434,7 +451,10 @@ impl StartPane {
                     ));
                 }
             }
-            Err(error) => self.error = error,
+            Err(error) => {
+                studio.notify(&error, true);
+                self.error = error;
+            }
         }
     }
 
@@ -673,14 +693,7 @@ mod tests {
     /// notes are this build's tag.
     #[test]
     fn every_link_has_an_address() {
-        for name in [
-            "guides",
-            "report",
-            "github",
-            "discord",
-            "website",
-            "release-notes",
-        ] {
+        for name in ["github", "release-notes"] {
             assert!(
                 link(name).is_some_and(|url| url.starts_with("https://")),
                 "{name}"

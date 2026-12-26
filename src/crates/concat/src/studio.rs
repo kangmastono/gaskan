@@ -78,6 +78,7 @@ mod gestures;
 mod inspector;
 mod keyboard;
 mod keyframes;
+mod looping;
 mod menus;
 #[cfg(test)]
 mod merge_words_tests;
@@ -1190,6 +1191,11 @@ pub struct Studio {
     /// Where the inspector should go, and a count that changes every time
     /// something is applied from the library; see `Editor.inspector-jump-token`.
     pub inspector_jump: (i32, &'static str, &'static str),
+    /// The Loop page's working copy; see `studio::looping`.
+    pub loop_state: looping::LoopState,
+    /// The pointer's last place during a Loop mask gesture, in picture
+    /// percents, for drawing the gesture in flight.
+    pub loop_drag_point: Option<(f64, f64)>,
     /// Bumped when a title is double-clicked on the stage: the inspector
     /// opens its words for typing. See `Editor.words-edit-token`.
     pub words_edit: i32,
@@ -3028,6 +3034,8 @@ impl Studio {
             gesture: Gesture::None,
             stage_guides: Vec::new(),
             inspector_jump: (0, "", ""),
+            loop_state: looping::LoopState::default(),
+            loop_drag_point: None,
             words_edit: 0,
             media_jump: 0,
             captions_jump: 0,

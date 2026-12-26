@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+# Probe membaca piksel tengah gambar satu warna pada t=0.
+# Default diam tanpa koreksi: warna tetap. Minimum kontras -100
+# meratakan semua ke abu-abu tengah display 0.5 (0.18946 linear).
+# Maksimum pan pada t=0 belum bergeser dan vignette belum menyentuh
+# tengah; kecerahan +100 dan kontras +100 menaikkan abu-abu tengah.
+
+[[probe]]
+name = "default"
+input = [0.3, 0.2, 0.12, 1]
+expect = [0.3, 0.2, 0.12, 1]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+expect = [0.18946, 0.18946, 0.18946, 1]
+tolerance = 0.01
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.18, 0.18, 0.18, 1]
+expect = [2.55761, 2.55761, 2.55761, 1]
+tolerance = 0.01
+
+[[probe]]
+name = "kecerahan separuh"
+params = { brightness = 50 }
+input = [0.18, 0.18, 0.18, 1]
+expect = [0.48458, 0.48458, 0.48458, 1]
+tolerance = 0.01

@@ -10,7 +10,7 @@ import {
     CurveData, CurveGroupData, WheelData, WheelGroupData,
 } from "inspector/grading.slint";
 import {
-    MediaFilter, MediaItemData, TemplateCardData, TextPresetData,
+    LoopData, MediaFilter, MediaItemData, TemplateCardData, TextPresetData,
 } from "workspace/media-pane.slint";
 import { CaptionsSheetData } from "dialogs/captions.slint";
 import { DockDivider, DockSide, SeatBox } from "dock.slint";
@@ -153,6 +153,23 @@ export global Editor {
     /// a package written or dropped in while the app runs shows up without
     /// a restart, and one that will not load says why.
     callback library-reload-packages();
+
+    // The Loop page and its preview overlay; see studio::looping.
+    in-out property <LoopData> loop-data;
+    in-out property <string> loop-mask-path;
+    in-out property <string> loop-points-path;
+    in-out property <int> loop-fit-token;
+    callback loop-shown(shown: bool);
+    callback loop-tool(tool: int);
+    callback loop-motion(motion: int);
+    callback loop-set(key: string, value: float);
+    callback loop-anchor-preset(preset: int);
+    callback loop-action(name: string);
+    callback loop-visual-camera(camera: int);
+    callback loop-overlay-kind(kind: int);
+    /// A pointer event on the Loop mask overlay, in picture fractions.
+    /// kind: 0 down, 1 drag, 2 up.
+    callback loop-pointer(kind: int, x: float, y: float);
 
     // ── the inspector ──
     in-out property <SelectedClipData> selected-clip;

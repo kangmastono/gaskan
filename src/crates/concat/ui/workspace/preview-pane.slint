@@ -804,6 +804,16 @@ export component PreviewPane inherits Rectangle {
     callback stage-dragged(x: float, y: float, snap: bool);
     callback stage-released();
 
+    /// The Loop page's mask overlay: up while the page is, taking the
+    /// pointer for the Mask Objek tools. Paths are SVG commands in a
+    /// 1000x1000 viewbox, drawn by Rust from the mask geometry.
+    in property <bool> loop-active;
+    in property <string> loop-mask-path;
+    in property <string> loop-points-path;
+    /// Bumped by Pas layar on the Loop page.
+    in property <int> loop-fit-token;
+    callback loop-pointer(kind: int, x: float, y: float);
+
     /// The corner button: show something else in this pane's seat.
     callback pane-picked(kind: PaneKind);
     /// Which seat this pane is in. It travels no further than the corner
@@ -897,6 +907,10 @@ export component PreviewPane inherits Rectangle {
             // and the pane's shape no longer touches it. The quality picker
             // in the tray sets how much of the frame the engine composites,
             // never how large it is drawn.
+            /// Pas layar from the Loop page, watched here where the
+            /// viewport it fits lives.
+            property <int> loop-fit-token: root.loop-fit-token;
+            changed loop-fit-token => { self.fit(); }
             property <float> fit-scale: Math.min(
                 self.room-w / Math.max(1, root.output-width),
                 self.room-h / Math.max(1, root.output-height)) / 1px;
@@ -1111,6 +1125,96 @@ export component PreviewPane inherits Rectangle {
                     frame-menu.request-x = self.absolute-position.x - root.absolute-position.x + x;
                     frame-menu.request-y = self.absolute-position.y - root.absolute-position.y + y;
                     root.frame-token += 1;
+                }
+            }
+
+            // The Loop mask overlay, over the stage selection: the
+            // light-blue area, the anchor/hold/lamp points, and the
+            // pointer for the Mask Objek tools. The wheel zooms and the
+            // middle button pans, as Kang asked; Pas layar fits.
+            if root.loop-active: Rectangle {
+                x: stage.x;
+                y: stage.y;
+                width: stage.width;
+                height: stage.height;
+
+                if root.loop-mask-path != "": Path {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 1000;
+                    viewbox-height: 1000;
+                    commands: root.loop-mask-path;
+                    fill: #7fd4ff55;
+                    stroke: #7fd4ff;
+                    stroke-width: 1.5px;
+                }
+                if root.loop-points-path != "": Path {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 1000;
+                    viewbox-height: 1000;
+                    commands: root.loop-points-path;
+                    fill: #ffd23f;
+                    stroke: #ff8c1a;
+                    stroke-width: 1.5px;
+                }
+
+                loop-touch := TouchArea {
+                    property <bool> live;
+                    property <bool> panning;
+                    mouse-cursor: crosshair;
+
+                    scroll-event(event) => {
+                        if (event.modifiers.control || event.modifiers.meta) {
+                            viewport.zoom-about(
+                                Math.max(0.5, Math.min(2.0,
+                                    Math.pow(1.0025, event.delta-y / 1px))),
+                                stage.x + self.mouse-x, stage.y + self.mouse-y);
+                        } else if (event.modifiers.shift && event.delta-x == 0px) {
+                            viewport.pan-by(event.delta-y, 0px);
+                        } else {
+                            viewport.pan-by(event.delta-x, event.delta-y);
+                        }
+                        return EventResult.accept;
+                    }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down
+                            && event.button == PointerEventButton.middle) {
+                            self.panning = true;
+                            viewport.grab(stage.x + self.mouse-x,
+                                stage.y + self.mouse-y);
+                        } else if (event.kind == PointerEventKind.down
+                            && event.button == PointerEventButton.left) {
+                            self.live = true;
+                            root.loop-pointer(0,
+                                self.mouse-x / parent.width,
+                                self.mouse-y / parent.height);
+                        } else if (event.kind == PointerEventKind.up
+                            || event.kind == PointerEventKind.cancel) {
+                            if (self.live) {
+                                self.live = false;
+                                root.loop-pointer(2,
+                                    self.mouse-x / parent.width,
+                                    self.mouse-y / parent.height);
+                            }
+                            self.panning = false;
+                        }
+                    }
+                    moved => {
+                        if (self.live) {
+                            root.loop-pointer(1,
+                                self.mouse-x / parent.width,
+                                self.mouse-y / parent.height);
+                        }
+                        if (self.panning) {
+                            viewport.drag-to(stage.x + self.mouse-x,
+                                stage.y + self.mouse-y);
+                        }
+                    }
                 }
             }
 

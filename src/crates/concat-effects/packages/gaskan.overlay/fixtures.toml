@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+# Probe membaca piksel tengah gambar satu warna pada t=0; pada
+# saat itu tidak ada partikel salju/debu yang tepat di piksel
+# tengah, dan minimum intensitasnya 0, jadi warna tetap.
+# (Partikelnya sendiri hanya terlihat pada gambar utuh, bukan
+# satu piksel tengah ini.)
+
+[[probe]]
+name = "default"
+input = [0.18, 0.18, 0.18, 1]
+expect = [0.18, 0.18, 0.18, 1]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+expect = [0.8, 0.5, 0.3, 1]
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.18, 0.18, 0.18, 1]
+expect = [0.18, 0.18, 0.18, 1]

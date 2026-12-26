@@ -1,0 +1,439 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+import { I18n } from "../i18n.slint";
+import { Theme, Glyph, Icon } from "../primitives/primitives.slint";
+import { Rail } from "../inspector/controls.slint";
+
+// The Loop page: Mask Objek tools, the Gerakan Loop panel, Visual and
+// Overlay. It sits in the library strip before Penyesuaian, as Kang
+// asked. The state lives in Rust (`studio::looping`); this page only
+// shows it and reports presses, so the preview overlay and the page
+// never disagree.
+
+export struct LoopData {
+    active: bool,
+    has-clip: bool,
+    tool: int,
+    motion: int,
+    strength: float,
+    cycles: float,
+    speed: float,
+    direction: float,
+    feather: float,
+    brush: float,
+    show-mask: bool,
+    previewing: bool,
+    visual-camera: int,
+    visual-amount: float,
+    visual-brightness: float,
+    visual-contrast: float,
+    visual-vignette: float,
+    overlay-kind: int,
+    overlay-intensity: float,
+    overlay-speed: float,
+}
+
+component LoopChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> current;
+    callback clicked();
+
+    height: 26px;
+    border-radius: Theme.r-sm;
+    background: root.current ? Theme.accent
+        : touch.has-hover ? Theme.field-hover : Theme.field;
+
+    animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+
+    Text {
+        text: root.label;
+        color: root.current ? Theme.on-accent : Theme.fg;
+        font-size: Theme.fs-sm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component LoopButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary;
+    in property <bool> current;
+    callback clicked();
+
+    height: 28px;
+    border-radius: Theme.r-sm;
+    background: root.primary ? Theme.accent
+        : root.current ? Theme.field-active
+        : touch.has-hover ? Theme.field-hover : Theme.field;
+
+    Text {
+        text: root.label;
+        color: root.primary ? Theme.on-accent : Theme.fg;
+        font-size: Theme.fs-sm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component LoopSlider inherits VerticalLayout {
+    in property <string> label;
+    in property <float> value;
+    in property <float> minimum;
+    in property <float> maximum;
+    in property <float> step: 1;
+    in property <string> unit;
+    callback changed(value: float);
+
+    spacing: 0px;
+
+    HorizontalLayout {
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+        }
+        Text {
+            text: "\{Math.round(root.value)}\{root.unit}";
+            color: Theme.fg-dim;
+            font-family: Theme.font-technical;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+        }
+    }
+    Rail {
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        changed(value) => { root.changed(value); }
+    }
+}
+
+component LoopSection inherits VerticalLayout {
+    in property <string> title;
+    spacing: 6px;
+
+    Text {
+        text: root.title;
+        color: Theme.fg;
+        font-size: Theme.fs;
+        font-weight: 600;
+    }
+}
+
+export component LoopPage inherits VerticalLayout {
+    in property <LoopData> data;
+
+    callback tool-picked(tool: int);
+    callback motion-picked(motion: int);
+    callback set(key: string, value: float);
+    callback anchor-preset(preset: int);
+    callback action(name: string);
+    callback visual-camera(camera: int);
+    callback overlay-kind(kind: int);
+
+    /// Where each section starts, for the sidebar rows that scroll here.
+    in-out property <length> mask-y: mask-section.y;
+    in-out property <length> motion-y: motion-section.y;
+    in-out property <length> visual-y: visual-section.y;
+    in-out property <length> overlay-y: overlay-section.y;
+
+    padding: 10px;
+    spacing: 14px;
+    alignment: start;
+
+    property <[string]> tools: [
+        I18n.t("loop.toolCursor"), I18n.t("loop.toolAuto"),
+        I18n.t("loop.toolLasso"), I18n.t("loop.toolBrush"),
+        I18n.t("loop.toolEraser"), I18n.t("loop.toolBox"),
+        I18n.t("loop.toolEllipse"), I18n.t("loop.toolLamp"),
+        I18n.t("loop.toolAnchor"),
+    ];
+    property <[string]> motions: [
+        I18n.t("loop.motionLeaf"), I18n.t("loop.motionSway"),
+        I18n.t("loop.motionWater"), I18n.t("loop.motionFire"),
+        I18n.t("loop.motionSmoke"), I18n.t("loop.motionCloud"),
+        I18n.t("loop.motionWaterfall"), I18n.t("loop.motionRain"),
+        I18n.t("loop.motionSnow"), I18n.t("loop.motionFog"),
+        I18n.t("loop.motionPulse"), I18n.t("loop.motionBlink"),
+        I18n.t("loop.motionHair"), I18n.t("loop.motionClothes"),
+        I18n.t("loop.motionLight"), I18n.t("loop.motionLampBlink"),
+        I18n.t("loop.motionLampStar"),
+    ];
+
+    if !root.data.has-clip: Text {
+        text: I18n.t("loop.selectClipFirst");
+        color: Theme.fg-muted;
+        font-size: Theme.fs-sm;
+        wrap: word-wrap;
+    }
+
+    // ── Panel Mask Objek ──
+    mask-section := LoopSection {
+        title: I18n.t("loop.maskPanel");
+
+        GridLayout {
+            spacing: 4px;
+            for label[index] in root.tools: LoopChip {
+                row: Math.floor(index / 3);
+                col: Math.mod(index, 3);
+                label: label;
+                current: root.data.tool == index;
+                clicked => { root.tool-picked(index); }
+            }
+        }
+
+        LoopSlider {
+            label: I18n.t("loop.brushSize");
+            value: root.data.brush;
+            minimum: 2;
+            maximum: 40;
+            unit: "%";
+            changed(value) => { root.set("brush", value); }
+        }
+
+        HorizontalLayout {
+            spacing: 4px;
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.undo");
+                clicked => { root.action("undo"); }
+            }
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.redo");
+                clicked => { root.action("redo"); }
+            }
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.clearMask");
+                clicked => { root.action("clear"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.showMask");
+                current: root.data.show-mask;
+                clicked => { root.action("show-mask"); }
+            }
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.fitScreen");
+                clicked => { root.action("fit"); }
+            }
+        }
+    }
+
+    // ── Panel Gerakan Loop ──
+    motion-section := LoopSection {
+        title: I18n.t("loop.motionPanel");
+
+        Text {
+            text: I18n.t("loop.motion");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+        }
+        GridLayout {
+            spacing: 4px;
+            for label[index] in root.motions: LoopChip {
+                row: Math.floor(index / 2);
+                col: Math.mod(index, 2);
+                label: label;
+                current: root.data.motion == index;
+                clicked => { root.motion-picked(index); }
+            }
+        }
+
+        Text {
+            text: I18n.t("loop.anchorPosition");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            for label[index] in [
+                I18n.t("loop.anchorBottom"), I18n.t("loop.anchorTop"),
+                I18n.t("loop.anchorLeft"), I18n.t("loop.anchorRight"),
+                I18n.t("loop.anchorCentre"),
+            ]: LoopChip {
+                horizontal-stretch: 1;
+                label: label;
+                clicked => { root.anchor-preset(index); }
+            }
+        }
+
+        LoopSlider {
+            label: I18n.t("loop.strength");
+            value: root.data.strength;
+            minimum: 0;
+            maximum: 100;
+            unit: "%";
+            changed(value) => { root.set("strength", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.cycles");
+            value: root.data.cycles;
+            minimum: 1;
+            maximum: 12;
+            changed(value) => { root.set("cycles", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.speed");
+            value: root.data.speed;
+            minimum: 0;
+            maximum: 300;
+            unit: "%";
+            changed(value) => { root.set("speed", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.direction");
+            value: root.data.direction;
+            minimum: 0;
+            maximum: 360;
+            unit: "°";
+            changed(value) => { root.set("direction", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.maskEdge");
+            value: root.data.feather;
+            minimum: 0;
+            maximum: 100;
+            unit: "%";
+            changed(value) => { root.set("feather", value); }
+        }
+
+        HorizontalLayout {
+            spacing: 4px;
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.cancel");
+                clicked => { root.action("cancel"); }
+            }
+            LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.previewLoop");
+                current: root.data.previewing;
+                clicked => { root.action("preview"); }
+            }
+            LoopButton {
+                horizontal-stretch: 1;
+                primary: true;
+                label: I18n.t("loop.applyLoop");
+                clicked => { root.action("apply"); }
+            }
+        }
+    }
+
+    // ── Visual ──
+    visual-section := LoopSection {
+        title: I18n.t("loop.visualPanel");
+
+        Text {
+            text: I18n.t("loop.cameraMotion");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            for label[index] in [
+                I18n.t("loop.cameraStill"), I18n.t("loop.cameraFloat"),
+                I18n.t("loop.cameraZoom"), I18n.t("loop.cameraPan"),
+            ]: LoopChip {
+                horizontal-stretch: 1;
+                label: label;
+                current: root.data.visual-camera == index;
+                clicked => { root.visual-camera(index); }
+            }
+        }
+        LoopSlider {
+            label: I18n.t("loop.cameraAmount");
+            value: root.data.visual-amount;
+            minimum: 0;
+            maximum: 100;
+            unit: "%";
+            changed(value) => { root.set("visual-amount", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.brightness");
+            value: root.data.visual-brightness;
+            minimum: -100;
+            maximum: 100;
+            changed(value) => { root.set("visual-brightness", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.contrast");
+            value: root.data.visual-contrast;
+            minimum: -100;
+            maximum: 100;
+            changed(value) => { root.set("visual-contrast", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.vignette");
+            value: root.data.visual-vignette;
+            minimum: 0;
+            maximum: 100;
+            unit: "%";
+            changed(value) => { root.set("visual-vignette", value); }
+        }
+        LoopButton {
+            label: I18n.t("loop.visualApply");
+            clicked => { root.action("visual-apply"); }
+        }
+    }
+
+    // ── Overlay ──
+    overlay-section := LoopSection {
+        title: I18n.t("loop.overlayPanel");
+
+        HorizontalLayout {
+            spacing: 4px;
+            for label[index] in [
+                I18n.t("loop.overlaySnow"), I18n.t("loop.overlayRain"),
+                I18n.t("loop.overlayGoldDust"),
+            ]: LoopChip {
+                horizontal-stretch: 1;
+                label: label;
+                current: root.data.overlay-kind == index;
+                clicked => { root.overlay-kind(index); }
+            }
+        }
+        LoopSlider {
+            label: I18n.t("loop.overlayIntensity");
+            value: root.data.overlay-intensity;
+            minimum: 0;
+            maximum: 100;
+            unit: "%";
+            changed(value) => { root.set("overlay-intensity", value); }
+        }
+        LoopSlider {
+            label: I18n.t("loop.speed");
+            value: root.data.overlay-speed;
+            minimum: 0;
+            maximum: 300;
+            unit: "%";
+            changed(value) => { root.set("overlay-speed", value); }
+        }
+        LoopButton {
+            primary: true;
+            label: I18n.t("loop.overlayApply");
+            clicked => { root.action("overlay-apply"); }
+        }
+    }
+}

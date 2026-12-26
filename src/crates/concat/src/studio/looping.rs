@@ -1,0 +1,997 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+//! The Loop page: a masked motion loop on the selected clip, the Visual
+//! camera/colour controls, and the full-screen overlays.
+//!
+//! The loop itself is one effect package, `gaskan.loop-motion`, in the
+//! clip's picture chain. Its parameters carry the whole setting - the
+//! motion, the sliders, the mask shapes the Mask Objek tools drew, the
+//! anchor and hold points, and the lamp points - so preview and export
+//! read the same numbers and the project file keeps them. Editing writes
+//! on the echo like every inspector gesture: Lihat loop hides the marks
+//! and plays, Terapkan loop commits, Batalkan puts the echo back to the
+//! last applied state.
+
+use super::*;
+
+/// The package the Loop page writes.
+pub const LOOP_ID: &str = "gaskan.loop-motion";
+/// The package the Visual section writes.
+pub const VISUAL_ID: &str = "gaskan.visual";
+/// The package the Overlay section lays down.
+pub const OVERLAY_ID: &str = "gaskan.overlay";
+
+/// How many mask shapes the package's parameters hold.
+const MAX_SHAPES: usize = 6;
+/// How many lamp points the package's parameters hold.
+const MAX_LAMPS: usize = 6;
+
+/// One mask shape: kind 1 ellipse add, 2 box add, 3 ellipse subtract,
+/// 4 box subtract; centre and size as percents of the picture.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct LoopShape {
+    pub kind: i32,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// The geometry the Mask Objek tools edit: shapes, lamp points, the
+/// anchor (yellow) and up to two hold points (orange).
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct LoopGeometry {
+    pub shapes: Vec<LoopShape>,
+    pub lamps: Vec<(f64, f64)>,
+    pub anchor: (f64, f64),
+    pub holds: Vec<(f64, f64)>,
+}
+
+/// The Gerakan Loop sliders.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct LoopSettings {
+    pub motion: i32,
+    pub strength: f64,
+    pub cycles: f64,
+    pub speed: f64,
+    pub direction: f64,
+    pub feather: f64,
+}
+
+impl Default for LoopSettings {
+    fn default() -> Self {
+        Self {
+            motion: 0,
+            strength: 40.0,
+            cycles: 3.0,
+            speed: 100.0,
+            direction: 0.0,
+            feather: 20.0,
+        }
+    }
+}
+
+/// A pointer gesture in flight on the preview.
+#[derive(Clone, Debug)]
+enum LoopDrag {
+    /// Kursor: moving everything, from the last point.
+    Move { last: (f64, f64) },
+    /// Laso / Seleksi otomatis: the outline's points so far.
+    Outline { points: Vec<(f64, f64)> },
+    /// Kuas / Penghapus: the stroke's points so far.
+    Stroke {
+        points: Vec<(f64, f64)>,
+        erase: bool,
+    },
+    /// Kotak / Elips: the corner the drag started from.
+    Box { from: (f64, f64), ellipse: bool },
+}
+
+/// The Loop page's state. The document holds the applied loop; this is
+/// the working copy the page and the preview overlay draw.
+pub struct LoopState {
+    /// The Loop page is up: the preview overlay takes the pointer.
+    pub active: bool,
+    /// The Mask Objek tool: 0 kursor, 1 seleksi otomatis, 2 laso,
+    /// 3 kuas, 4 penghapus, 5 kotak, 6 elips, 7 titik lampu, 8 jangkar.
+    pub tool: i32,
+    pub geometry: LoopGeometry,
+    pub settings: LoopSettings,
+    /// Ukuran kuas, percent of the picture's width.
+    pub brush: f64,
+    /// Lihat mask: the light-blue area shows.
+    pub show_mask: bool,
+    /// Lihat loop: marks hidden, the result playing.
+    pub previewing: bool,
+    /// Bumped by Pas layar; the preview fits itself when it changes.
+    pub fit_token: i32,
+    /// The clip the working copy belongs to.
+    clip: Option<String>,
+    /// The last applied geometry and settings, for Batalkan.
+    applied: Option<(LoopGeometry, LoopSettings)>,
+    undo: Vec<LoopGeometry>,
+    redo: Vec<LoopGeometry>,
+    drag: Option<LoopDrag>,
+    /// Visual section.
+    pub visual_camera: i32,
+    pub visual_amount: f64,
+    pub visual_brightness: f64,
+    pub visual_contrast: f64,
+    pub visual_vignette: f64,
+    /// The anchor tool's next click sets the yellow anchor; the clicks
+    /// after it add orange hold points. Reset when the tool is picked.
+    anchor_placed: bool,
+    /// Overlay section.
+    pub overlay_kind: i32,
+    pub overlay_intensity: f64,
+    pub overlay_speed: f64,
+}
+
+impl Default for LoopState {
+    fn default() -> Self {
+        Self {
+            active: false,
+            tool: 6,
+            geometry: LoopGeometry {
+                shapes: Vec::new(),
+                lamps: Vec::new(),
+                anchor: (50.0, 100.0),
+                holds: Vec::new(),
+            },
+            settings: LoopSettings::default(),
+            brush: 12.0,
+            show_mask: true,
+            previewing: false,
+            fit_token: 0,
+            clip: None,
+            applied: None,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            drag: None,
+            visual_camera: 0,
+            visual_amount: 50.0,
+            visual_brightness: 0.0,
+            visual_contrast: 0.0,
+            visual_vignette: 0.0,
+            anchor_placed: false,
+            overlay_kind: 0,
+            overlay_intensity: 50.0,
+            overlay_speed: 100.0,
+        }
+    }
+}
+
+fn clamp_pct(value: f64) -> f64 {
+    value.clamp(0.0, 100.0)
+}
+
+impl Studio {
+    /// The Loop page came up or went away.
+    pub fn loop_page_shown(&mut self, shown: bool) {
+        self.loop_state.active = shown;
+        if shown {
+            self.loop_load();
+        } else {
+            self.loop_state.previewing = false;
+            self.loop_state.drag = None;
+        }
+    }
+
+    /// The clip the Loop page works on: the sole selection, when it is a
+    /// picture.
+    fn loop_clip(&self) -> Option<String> {
+        let id = self.sole_selection()?;
+        let clip = self.clip(&id)?;
+        matches!(
+            self.kind(clip),
+            Kind::Video | Kind::Image | Kind::Text | Kind::Shape | Kind::Layer
+        )
+        .then_some(id)
+    }
+
+    /// Reads the working copy from the selected clip's loop effect, or
+    /// starts a fresh one when the clip has none.
+    fn loop_load(&mut self) {
+        let clip = self.loop_clip();
+        if clip == self.loop_state.clip {
+            return;
+        }
+        self.loop_state.clip = clip.clone();
+        self.loop_state.undo.clear();
+        self.loop_state.redo.clear();
+        let found = clip
+            .as_deref()
+            .and_then(|id| self.clip(id))
+            .and_then(|item| {
+                doc_view::chain_owned(&item.effects)
+                    .into_iter()
+                    .find(|effect| effect.package == LOOP_ID)
+            });
+        match found {
+            Some(effect) => {
+                let (geometry, settings) = read_loop(&effect);
+                self.loop_state.geometry = geometry.clone();
+                self.loop_state.settings = settings;
+                self.loop_state.applied = Some((geometry, settings));
+            }
+            None => {
+                self.loop_state.geometry = LoopGeometry {
+                    anchor: (50.0, 100.0),
+                    ..LoopGeometry::default()
+                };
+                self.loop_state.settings = LoopSettings::default();
+                self.loop_state.applied = None;
+            }
+        }
+    }
+
+    /// Whether the page has a clip to work on, for the panel's note.
+    pub fn loop_has_clip(&self) -> bool {
+        self.loop_clip().is_some()
+    }
+
+    pub fn loop_tool(&mut self, tool: i32) {
+        self.loop_load();
+        self.loop_state.tool = tool.clamp(0, 8);
+        self.loop_state.previewing = false;
+        if self.loop_state.tool == 8 {
+            // Jangkar: the first click places the yellow anchor, the
+            // next clicks add orange hold points.
+            self.loop_state.anchor_placed = false;
+        }
+    }
+
+    pub fn loop_motion(&mut self, motion: i32) {
+        self.loop_load();
+        self.loop_state.settings.motion = motion.clamp(0, 16);
+        self.loop_write();
+    }
+
+    /// One slider of the page, by key.
+    pub fn loop_set(&mut self, key: &str, value: f32) {
+        let value = f64::from(value);
+        let state = &mut self.loop_state;
+        match key {
+            "strength" => state.settings.strength = value.clamp(0.0, 100.0),
+            "cycles" => state.settings.cycles = value.clamp(1.0, 12.0),
+            "speed" => state.settings.speed = value.clamp(0.0, 300.0),
+            "direction" => state.settings.direction = value.clamp(0.0, 360.0),
+            "feather" => state.settings.feather = value.clamp(0.0, 100.0),
+            "brush" => {
+                state.brush = value.clamp(2.0, 40.0);
+                return;
+            }
+            "visual-amount" => {
+                state.visual_amount = value.clamp(0.0, 100.0);
+                return;
+            }
+            "visual-brightness" => {
+                state.visual_brightness = value.clamp(-100.0, 100.0);
+                return;
+            }
+            "visual-contrast" => {
+                state.visual_contrast = value.clamp(-100.0, 100.0);
+                return;
+            }
+            "visual-vignette" => {
+                state.visual_vignette = value.clamp(0.0, 100.0);
+                return;
+            }
+            "overlay-intensity" => {
+                state.overlay_intensity = value.clamp(0.0, 100.0);
+                return;
+            }
+            "overlay-speed" => {
+                state.overlay_speed = value.clamp(0.0, 300.0);
+                return;
+            }
+            _ => return,
+        }
+        self.loop_write();
+    }
+
+    /// Posisi jangkar's quick picks: 0 bawah, 1 atas, 2 kiri, 3 kanan,
+    /// 4 tengah.
+    pub fn loop_anchor_preset(&mut self, preset: i32) {
+        let geometry = &self.loop_state.geometry;
+        let (cx, cy) = geometry
+            .shapes
+            .first()
+            .map(|shape| (shape.x, shape.y))
+            .unwrap_or((50.0, 50.0));
+        let (w, h) = geometry
+            .shapes
+            .first()
+            .map(|shape| (shape.w / 2.0, shape.h / 2.0))
+            .unwrap_or((25.0, 25.0));
+        self.loop_push_undo();
+        self.loop_state.geometry.anchor = match preset {
+            1 => (cx, clamp_pct(cy - h)),
+            2 => (clamp_pct(cx - w), cy),
+            3 => (clamp_pct(cx + w), cy),
+            4 => (cx, cy),
+            _ => (cx, clamp_pct(cy + h)),
+        };
+        self.loop_write();
+    }
+
+    fn loop_push_undo(&mut self) {
+        self.loop_state.undo.push(self.loop_state.geometry.clone());
+        if self.loop_state.undo.len() > 60 {
+            self.loop_state.undo.remove(0);
+        }
+        self.loop_state.redo.clear();
+    }
+
+    /// A pointer event on the preview overlay, in picture percents.
+    /// `kind`: 0 down, 1 drag, 2 up.
+    pub fn loop_pointer(&mut self, kind: i32, x: f32, y: f32) {
+        if !self.loop_state.active || self.loop_state.previewing {
+            return;
+        }
+        if kind == 0 {
+            // The selection may have moved to another clip while the
+            // page stayed open.
+            self.loop_load();
+        }
+        let point = (
+            clamp_pct(f64::from(x) * 100.0),
+            clamp_pct(f64::from(y) * 100.0),
+        );
+        match kind {
+            0 => self.loop_down(point),
+            1 => self.loop_drag(point),
+            _ => self.loop_up(point),
+        }
+    }
+
+    fn loop_down(&mut self, point: (f64, f64)) {
+        if self.loop_clip().is_none() {
+            self.notify(&t("loop.selectClipFirst"), true);
+            return;
+        }
+        match self.loop_state.tool {
+            0 => {
+                self.loop_push_undo();
+                self.loop_state.drag = Some(LoopDrag::Move { last: point });
+            }
+            1 | 2 => {
+                self.loop_state.drag = Some(LoopDrag::Outline {
+                    points: vec![point],
+                });
+            }
+            3 | 4 => {
+                self.loop_state.drag = Some(LoopDrag::Stroke {
+                    points: vec![point],
+                    erase: self.loop_state.tool == 4,
+                });
+            }
+            5 | 6 => {
+                self.loop_state.drag = Some(LoopDrag::Box {
+                    from: point,
+                    ellipse: self.loop_state.tool == 6,
+                });
+            }
+            7 => {
+                self.loop_push_undo();
+                let lamps = &mut self.loop_state.geometry.lamps;
+                if let Some(at) = lamps.iter().position(|lamp| dist(*lamp, point) < 4.0) {
+                    lamps.remove(at);
+                } else if lamps.len() < MAX_LAMPS {
+                    lamps.push(point);
+                } else {
+                    self.notify(&t("loop.lampsFull"), true);
+                }
+                self.loop_write();
+            }
+            8 => {
+                self.loop_push_undo();
+                // Jangkar: first click the yellow anchor (the plant's
+                // base), the next clicks orange hold points (at most
+                // two); a further click starts over with a new anchor.
+                if !self.loop_state.anchor_placed {
+                    self.loop_state.geometry.anchor = point;
+                    self.loop_state.geometry.holds.clear();
+                    self.loop_state.anchor_placed = true;
+                } else if self.loop_state.geometry.holds.len() < 2 {
+                    self.loop_state.geometry.holds.push(point);
+                } else {
+                    self.loop_state.geometry.anchor = point;
+                    self.loop_state.geometry.holds.clear();
+                }
+                self.loop_write();
+            }
+            _ => {}
+        }
+    }
+
+    fn loop_drag(&mut self, point: (f64, f64)) {
+        match &mut self.loop_state.drag {
+            Some(LoopDrag::Move { last }) => {
+                let delta = (point.0 - last.0, point.1 - last.1);
+                *last = point;
+                let geometry = &mut self.loop_state.geometry;
+                for shape in &mut geometry.shapes {
+                    shape.x = clamp_pct(shape.x + delta.0);
+                    shape.y = clamp_pct(shape.y + delta.1);
+                }
+                for lamp in &mut geometry.lamps {
+                    lamp.0 = clamp_pct(lamp.0 + delta.0);
+                    lamp.1 = clamp_pct(lamp.1 + delta.1);
+                }
+                geometry.anchor.0 = clamp_pct(geometry.anchor.0 + delta.0);
+                geometry.anchor.1 = clamp_pct(geometry.anchor.1 + delta.1);
+                for hold in &mut geometry.holds {
+                    hold.0 = clamp_pct(hold.0 + delta.0);
+                    hold.1 = clamp_pct(hold.1 + delta.1);
+                }
+                self.loop_write();
+            }
+            Some(LoopDrag::Outline { points }) | Some(LoopDrag::Stroke { points, .. }) => {
+                if points.last().is_none_or(|last| dist(*last, point) > 1.0) {
+                    points.push(point);
+                }
+                self.request_preview();
+            }
+            Some(LoopDrag::Box { .. }) => {
+                self.request_preview();
+            }
+            None => {}
+        }
+        // The in-flight outline/box is drawn from `loop_overlay_path`,
+        // which reads the drag; a publish carries it to the window.
+        self.loop_drag_point = Some(point);
+    }
+
+    fn loop_up(&mut self, point: (f64, f64)) {
+        let Some(drag) = self.loop_state.drag.take() else {
+            return;
+        };
+        self.loop_drag_point = None;
+        match drag {
+            LoopDrag::Move { .. } => self.loop_write(),
+            LoopDrag::Outline { points } => {
+                if points.len() < 3 {
+                    return;
+                }
+                self.loop_push_undo();
+                // Laso and Seleksi otomatis both land as the ellipse the
+                // outline bounds: the package's mask is shapes, and an
+                // ellipse fitted to the outline is the honest shape of
+                // what was circled. Seleksi otomatis starts from the
+                // same outline; its colour separation is the feathered
+                // edge the shader blends.
+                let shape = fitted_ellipse(&points);
+                self.loop_add_shape(shape);
+                self.loop_write();
+            }
+            LoopDrag::Stroke { points, erase } => {
+                self.loop_push_undo();
+                let brush = self.loop_state.brush;
+                let room = MAX_SHAPES.saturating_sub(self.loop_state.geometry.shapes.len());
+                if room == 0 {
+                    self.notify(&t("loop.maskFull"), true);
+                    return;
+                }
+                for at in resample(&points, room) {
+                    self.loop_state.geometry.shapes.push(LoopShape {
+                        kind: if erase { 3 } else { 1 },
+                        x: at.0,
+                        y: at.1,
+                        w: brush,
+                        h: brush,
+                    });
+                }
+                self.loop_write();
+            }
+            LoopDrag::Box { from, ellipse } => {
+                let w = (point.0 - from.0).abs();
+                let h = (point.1 - from.1).abs();
+                if w < 2.0 || h < 2.0 {
+                    return;
+                }
+                self.loop_push_undo();
+                self.loop_add_shape(LoopShape {
+                    kind: if ellipse { 1 } else { 2 },
+                    x: (from.0 + point.0) / 2.0,
+                    y: (from.1 + point.1) / 2.0,
+                    w,
+                    h,
+                });
+                self.loop_write();
+            }
+        }
+    }
+
+    fn loop_add_shape(&mut self, shape: LoopShape) {
+        if self.loop_state.geometry.shapes.len() >= MAX_SHAPES {
+            self.notify(&t("loop.maskFull"), true);
+            return;
+        }
+        self.loop_state.geometry.shapes.push(shape);
+    }
+
+    /// The page's buttons, by name.
+    pub fn loop_action(&mut self, action: &str) {
+        match action {
+            "undo" => {
+                if let Some(geometry) = self.loop_state.undo.pop() {
+                    let current = std::mem::replace(&mut self.loop_state.geometry, geometry);
+                    self.loop_state.redo.push(current);
+                    self.loop_write();
+                }
+            }
+            "redo" => {
+                if let Some(geometry) = self.loop_state.redo.pop() {
+                    let current = std::mem::replace(&mut self.loop_state.geometry, geometry);
+                    self.loop_state.undo.push(current);
+                    self.loop_write();
+                }
+            }
+            "show-mask" => {
+                self.loop_state.show_mask = !self.loop_state.show_mask;
+            }
+            "fit" => {
+                self.loop_state.fit_token += 1;
+            }
+            "clear" => {
+                self.loop_push_undo();
+                self.loop_state.geometry.shapes.clear();
+                self.loop_state.geometry.lamps.clear();
+                self.loop_state.geometry.holds.clear();
+                self.loop_write();
+            }
+            "preview" => {
+                // Lihat loop: marks away, the result playing.
+                self.loop_state.previewing = !self.loop_state.previewing;
+                if self.loop_state.previewing && !self.playing {
+                    self.play_toggle();
+                }
+                self.request_preview();
+            }
+            "apply" => {
+                // Terapkan loop: the echo becomes the document.
+                self.loop_write();
+                self.commit_targets = self.loop_clip().into_iter().collect();
+                self.flush_commit();
+                self.clip_commit();
+                self.flush_commit();
+                self.loop_state.applied =
+                    Some((self.loop_state.geometry.clone(), self.loop_state.settings));
+                self.loop_state.previewing = false;
+                self.notify(&t("loop.applied"), false);
+            }
+            "cancel" => {
+                // Batalkan: back to the last applied loop.
+                match self.loop_state.applied.clone() {
+                    Some((geometry, settings)) => {
+                        self.loop_state.geometry = geometry;
+                        self.loop_state.settings = settings;
+                    }
+                    None => {
+                        self.loop_state.geometry = LoopGeometry {
+                            anchor: (50.0, 100.0),
+                            ..LoopGeometry::default()
+                        };
+                        self.loop_state.settings = LoopSettings::default();
+                    }
+                }
+                self.loop_state.previewing = false;
+                self.loop_write();
+            }
+            "visual-camera" => {}
+            "visual-apply" => self.visual_apply(),
+            "overlay-apply" => self.overlay_apply(),
+            _ => {}
+        }
+    }
+
+    pub fn loop_visual_camera(&mut self, camera: i32) {
+        self.loop_state.visual_camera = camera.clamp(0, 3);
+    }
+
+    pub fn loop_overlay_kind(&mut self, kind: i32) {
+        self.loop_state.overlay_kind = kind.clamp(0, 2);
+    }
+
+    /// Writes the working copy onto the echo: the loop effect in the
+    /// selected clip's chain, created there when the clip has none.
+    fn loop_write(&mut self) {
+        let Some(id) = self.loop_clip() else {
+            return;
+        };
+        self.loop_state.clip = Some(id.clone());
+        let geometry = self.loop_state.geometry.clone();
+        let settings = self.loop_state.settings;
+        self.commit_targets = vec![id.clone()];
+        self.begin_echo();
+        self.echo_edit(&id, |clip| {
+            let mut chain: Vec<&mut Effect> = clip
+                .effects
+                .iter_mut()
+                .filter_map(concat_doc::model::Entry::known_mut)
+                .collect();
+            if !chain.iter().any(|effect| effect.package == LOOP_ID) {
+                // The chain is entries; a new effect goes in as one.
+                clip.effects
+                    .push(concat_doc::model::Entry::Known(doc_view::new_effect(
+                        LOOP_ID,
+                    )));
+                chain = clip
+                    .effects
+                    .iter_mut()
+                    .filter_map(concat_doc::model::Entry::known_mut)
+                    .collect();
+            }
+            if let Some(effect) = chain.iter_mut().find(|effect| effect.package == LOOP_ID) {
+                write_loop(effect, &geometry, &settings);
+            }
+        });
+        self.request_preview();
+    }
+
+    /// Visual: the camera/colour package on the selected clip.
+    fn visual_apply(&mut self) {
+        let Some(id) = self.loop_clip() else {
+            self.notify(&t("loop.selectClipFirst"), true);
+            return;
+        };
+        let state = &self.loop_state;
+        let params = [
+            ("camera", f64::from(state.visual_camera)),
+            ("amount", state.visual_amount),
+            ("brightness", state.visual_brightness),
+            ("contrast", state.visual_contrast),
+            ("vignette", state.visual_vignette),
+        ];
+        self.commit_targets = vec![id.clone()];
+        self.begin_echo();
+        self.echo_edit(&id, |clip| {
+            upsert_effect(clip, VISUAL_ID, &params);
+        });
+        self.clip_commit();
+        self.flush_commit();
+        self.notify(&t("loop.visualApplied"), false);
+    }
+
+    /// Overlay: a full-screen particle layer at the playhead.
+    fn overlay_apply(&mut self) {
+        let label = match self.loop_state.overlay_kind {
+            1 => t("loop.overlayRain"),
+            2 => t("loop.overlayGoldDust"),
+            _ => t("loop.overlaySnow"),
+        };
+        let params = [
+            ("kind_overlay", f64::from(self.loop_state.overlay_kind)),
+            ("amount", self.loop_state.overlay_intensity),
+            ("speed", self.loop_state.overlay_speed),
+        ];
+        self.place_filter_layer(OVERLAY_ID, &label);
+        // The layer just laid is selected; its parameters are the panel's.
+        if let Some(id) = self.sole_selection() {
+            self.commit_targets = vec![id.clone()];
+            self.begin_echo();
+            self.echo_edit(&id, |clip| {
+                upsert_effect(clip, OVERLAY_ID, &params);
+            });
+            self.clip_commit();
+            self.flush_commit();
+        }
+        self.notify(&t("loop.overlayApplied"), false);
+    }
+
+    /// The mask area as SVG path commands in a 1000x1000 viewbox, for
+    /// the preview overlay's light-blue fill. Empty when Lihat mask is
+    /// off or Lihat loop is playing.
+    pub fn loop_mask_path(&self) -> String {
+        if !self.loop_state.active || !self.loop_state.show_mask || self.loop_state.previewing {
+            return String::new();
+        }
+        let mut path = String::new();
+        for shape in &self.loop_state.geometry.shapes {
+            path.push_str(&shape_path(shape));
+        }
+        // The gesture in flight, so the area is seen while it is drawn.
+        match &self.loop_state.drag {
+            Some(LoopDrag::Outline { points }) | Some(LoopDrag::Stroke { points, .. }) => {
+                if points.len() > 1 {
+                    path.push_str(&format!(
+                        "M {:.0} {:.0} ",
+                        points[0].0 * 10.0,
+                        points[0].1 * 10.0
+                    ));
+                    for point in &points[1..] {
+                        path.push_str(&format!("L {:.0} {:.0} ", point.0 * 10.0, point.1 * 10.0));
+                    }
+                    path.push_str("Z ");
+                }
+            }
+            Some(LoopDrag::Box { from, ellipse }) => {
+                if let Some(at) = self.loop_drag_point {
+                    path.push_str(&shape_path(&LoopShape {
+                        kind: if *ellipse { 1 } else { 2 },
+                        x: (from.0 + at.0) / 2.0,
+                        y: (from.1 + at.1) / 2.0,
+                        w: (at.0 - from.0).abs(),
+                        h: (at.1 - from.1).abs(),
+                    }));
+                }
+            }
+            _ => {}
+        }
+        path
+    }
+
+    /// The anchor, hold and lamp points as small circles, same viewbox.
+    pub fn loop_points_path(&self) -> String {
+        if !self.loop_state.active || self.loop_state.previewing {
+            return String::new();
+        }
+        let geometry = &self.loop_state.geometry;
+        let mut path = circle_path(geometry.anchor, 1.6);
+        for hold in &geometry.holds {
+            path.push_str(&circle_path(*hold, 1.3));
+        }
+        for lamp in &geometry.lamps {
+            path.push_str(&circle_path(*lamp, 1.1));
+        }
+        path
+    }
+}
+
+fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
+    ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
+}
+
+/// The ellipse an outline bounds.
+fn fitted_ellipse(points: &[(f64, f64)]) -> LoopShape {
+    let (mut min_x, mut min_y) = (100.0_f64, 100.0_f64);
+    let (mut max_x, mut max_y) = (0.0_f64, 0.0_f64);
+    for point in points {
+        min_x = min_x.min(point.0);
+        min_y = min_y.min(point.1);
+        max_x = max_x.max(point.0);
+        max_y = max_y.max(point.1);
+    }
+    LoopShape {
+        kind: 1,
+        x: (min_x + max_x) / 2.0,
+        y: (min_y + max_y) / 2.0,
+        w: (max_x - min_x).max(4.0),
+        h: (max_y - min_y).max(4.0),
+    }
+}
+
+/// `count` points spread evenly along a stroke.
+fn resample(points: &[(f64, f64)], count: usize) -> Vec<(f64, f64)> {
+    if points.is_empty() || count == 0 {
+        return Vec::new();
+    }
+    if points.len() == 1 {
+        return vec![points[0]];
+    }
+    let mut lengths = vec![0.0];
+    for pair in points.windows(2) {
+        lengths.push(lengths.last().unwrap() + dist(pair[0], pair[1]));
+    }
+    let total = *lengths.last().unwrap();
+    (0..count)
+        .map(|i| {
+            let at = if count == 1 {
+                total / 2.0
+            } else {
+                total * i as f64 / (count - 1) as f64
+            };
+            let segment = lengths
+                .windows(2)
+                .position(|pair| at <= pair[1])
+                .unwrap_or(lengths.len() - 2);
+            let span = (lengths[segment + 1] - lengths[segment]).max(1e-9);
+            let t = ((at - lengths[segment]) / span).clamp(0.0, 1.0);
+            (
+                points[segment].0 + (points[segment + 1].0 - points[segment].0) * t,
+                points[segment].1 + (points[segment + 1].1 - points[segment].1) * t,
+            )
+        })
+        .collect()
+}
+
+fn shape_path(shape: &LoopShape) -> String {
+    let (cx, cy) = (shape.x * 10.0, shape.y * 10.0);
+    let (rx, ry) = (shape.w * 5.0, shape.h * 5.0);
+    if shape.kind == 2 || shape.kind == 4 {
+        format!(
+            "M {:.0} {:.0} L {:.0} {:.0} L {:.0} {:.0} L {:.0} {:.0} Z ",
+            cx - rx,
+            cy - ry,
+            cx + rx,
+            cy - ry,
+            cx + rx,
+            cy + ry,
+            cx - rx,
+            cy + ry
+        )
+    } else {
+        // An ellipse as four cubic arcs.
+        let k = 0.5523;
+        format!(
+            "M {:.0} {:.0} C {:.0} {:.0} {:.0} {:.0} {:.0} {:.0} \
+             C {:.0} {:.0} {:.0} {:.0} {:.0} {:.0} \
+             C {:.0} {:.0} {:.0} {:.0} {:.0} {:.0} \
+             C {:.0} {:.0} {:.0} {:.0} {:.0} {:.0} Z ",
+            cx + rx,
+            cy,
+            cx + rx,
+            cy + ry * k,
+            cx + rx * k,
+            cy + ry,
+            cx,
+            cy + ry,
+            cx - rx * k,
+            cy + ry,
+            cx - rx,
+            cy + ry * k,
+            cx - rx,
+            cy,
+            cx - rx,
+            cy - ry * k,
+            cx - rx * k,
+            cy - ry,
+            cx,
+            cy - ry,
+            cx + rx * k,
+            cy - ry,
+            cx + rx,
+            cy - ry * k,
+            cx + rx,
+            cy
+        )
+    }
+}
+
+fn circle_path(at: (f64, f64), radius_pct: f64) -> String {
+    shape_path(&LoopShape {
+        kind: 1,
+        x: at.0,
+        y: at.1,
+        w: radius_pct * 2.0,
+        h: radius_pct * 2.0,
+    })
+}
+
+/// Creates or updates one package in a clip's picture chain.
+fn upsert_effect(clip: &mut Item, package: &str, params: &[(&str, f64)]) {
+    if !clip
+        .effects
+        .iter()
+        .filter_map(concat_doc::model::Entry::known)
+        .any(|effect| effect.package == package)
+    {
+        clip.effects
+            .push(concat_doc::model::Entry::Known(doc_view::new_effect(
+                package,
+            )));
+    }
+    if let Some(effect) = clip
+        .effects
+        .iter_mut()
+        .filter_map(concat_doc::model::Entry::known_mut)
+        .find(|effect| effect.package == package)
+    {
+        for (key, value) in params {
+            doc_view::set_param(effect, key, *value);
+        }
+    }
+}
+
+fn param(effect: &Effect, key: &str, fallback: f64) -> f64 {
+    effect
+        .params
+        .get(key)
+        .and_then(|param| param.value)
+        .unwrap_or(fallback)
+}
+
+/// The working copy out of a loop effect's parameters.
+fn read_loop(effect: &Effect) -> (LoopGeometry, LoopSettings) {
+    let mut shapes = Vec::new();
+    for i in 0..MAX_SHAPES {
+        let kind = param(effect, &format!("m{i}_kind"), 0.0).round() as i32;
+        if kind != 0 {
+            shapes.push(LoopShape {
+                kind,
+                x: param(effect, &format!("m{i}_x"), 50.0),
+                y: param(effect, &format!("m{i}_y"), 50.0),
+                w: param(effect, &format!("m{i}_w"), 40.0),
+                h: param(effect, &format!("m{i}_h"), 40.0),
+            });
+        }
+    }
+    let lamp_count = (param(effect, "lamp_count", 0.0).round() as usize).min(MAX_LAMPS);
+    let lamps = (0..lamp_count)
+        .map(|i| {
+            (
+                param(effect, &format!("lamp{i}_x"), 50.0),
+                param(effect, &format!("lamp{i}_y"), 50.0),
+            )
+        })
+        .collect();
+    let hold_count = (param(effect, "hold_count", 0.0).round() as usize).min(2);
+    let holds = (0..hold_count)
+        .map(|i| {
+            (
+                param(effect, &format!("hold{i}_x"), 50.0),
+                param(effect, &format!("hold{i}_y"), 50.0),
+            )
+        })
+        .collect();
+    (
+        LoopGeometry {
+            shapes,
+            lamps,
+            anchor: (
+                param(effect, "anchor_x", 50.0),
+                param(effect, "anchor_y", 100.0),
+            ),
+            holds,
+        },
+        LoopSettings {
+            motion: param(effect, "motion", 0.0).round() as i32,
+            strength: param(effect, "strength", 40.0),
+            cycles: param(effect, "cycles", 3.0),
+            speed: param(effect, "speed", 100.0),
+            direction: param(effect, "direction", 0.0),
+            feather: param(effect, "feather", 20.0),
+        },
+    )
+}
+
+/// The working copy into a loop effect's parameters.
+fn write_loop(effect: &mut Effect, geometry: &LoopGeometry, settings: &LoopSettings) {
+    let set = |effect: &mut Effect, key: String, value: f64| {
+        doc_view::set_param(effect, &key, value);
+    };
+    set(effect, "motion".into(), f64::from(settings.motion));
+    set(effect, "strength".into(), settings.strength);
+    set(effect, "cycles".into(), settings.cycles);
+    set(effect, "speed".into(), settings.speed);
+    set(effect, "direction".into(), settings.direction);
+    set(effect, "feather".into(), settings.feather);
+    set(effect, "anchor_x".into(), geometry.anchor.0);
+    set(effect, "anchor_y".into(), geometry.anchor.1);
+    for i in 0..MAX_SHAPES {
+        match geometry.shapes.get(i) {
+            Some(shape) => {
+                set(effect, format!("m{i}_kind"), f64::from(shape.kind));
+                set(effect, format!("m{i}_x"), shape.x);
+                set(effect, format!("m{i}_y"), shape.y);
+                set(effect, format!("m{i}_w"), shape.w);
+                set(effect, format!("m{i}_h"), shape.h);
+            }
+            None => set(effect, format!("m{i}_kind"), 0.0),
+        }
+    }
+    set(
+        effect,
+        "lamp_count".into(),
+        geometry.lamps.len().min(MAX_LAMPS) as f64,
+    );
+    for i in 0..MAX_LAMPS {
+        if let Some(lamp) = geometry.lamps.get(i) {
+            set(effect, format!("lamp{i}_x"), lamp.0);
+            set(effect, format!("lamp{i}_y"), lamp.1);
+        }
+    }
+    set(
+        effect,
+        "hold_count".into(),
+        geometry.holds.len().min(2) as f64,
+    );
+    for i in 0..2 {
+        if let Some(hold) = geometry.holds.get(i) {
+            set(effect, format!("hold{i}_x"), hold.0);
+            set(effect, format!("hold{i}_y"), hold.1);
+        }
+    }
+}

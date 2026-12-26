@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.overlay"
+name = "Overlay"
+kind = "effect"
+category = "Overlay"
+order = 1
+description = "Partikel di seluruh layar di atas gambar: salju jatuh, hujan miring, atau debu emas berkilau naik."
+
+[[param]]
+key = "kind_overlay"
+label = "Jenis"
+type = "enum"
+values = [0, 1, 2]
+labels = ["Salju", "Hujan", "Debu Emas"]
+min = 0
+max = 2
+step = 1
+default = 0
+
+[[param]]
+key = "amount"
+label = "Intensitas"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "speed"
+label = "Kecepatan"
+unit = "%"
+min = 0
+max = 300
+step = 1
+default = 100
+
+[wgsl]
+entry = "effect.wgsl"
+
+[card]
+moment = 1.0

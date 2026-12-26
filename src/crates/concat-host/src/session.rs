@@ -58,7 +58,12 @@ use concat_doc::{Budget, Document, Entry, History, Origin};
 use crate::projects;
 
 /// The name of the document's file in a project folder.
-pub const DOCUMENT: &str = "project.concat";
+pub const DOCUMENT: &str = "project.gaskan";
+
+/// The document's earlier name. Projects made before the rename are read
+/// from it and saved under [`DOCUMENT`]; the old file is removed by the
+/// save that replaces it (see projects::save_document_ordered).
+pub const LEGACY_DOCUMENT: &str = "project.concat";
 
 /// How long one gesture may go on and still be one step: a drag held for
 /// longer than this is two steps. Long enough for any drag a person makes.
@@ -161,7 +166,7 @@ impl Session {
     /// next save replace the edit.
     pub fn open(path: &str, settings: ProjectSettings) -> Result<Session, String> {
         let root = Path::new(path);
-        let file = document_path(root);
+        let file = existing_document_path(root);
         let mut imported = None;
         let (document, notes) = if file.is_file() || concat_doc::save::pending(&file).is_some() {
             // The file as this open found it, kept before any save of this
@@ -432,7 +437,7 @@ pub fn write_save(pending: &PendingSave) -> Result<(), String> {
 /// Where the copy of the document as it was last opened is kept, beside
 /// it: what the person can go back to whatever this run's saves did.
 pub fn opened_copy_path(root: &Path) -> PathBuf {
-    root.join("project.opened.concat")
+    root.join("project.opened.gaskan")
 }
 
 /// The settings a recents entry or a manifest gives.
@@ -625,9 +630,24 @@ pub(crate) fn upgrade_links(document: Document<Model>) -> (Document<Model>, Vec<
     }
 }
 
-/// The document's file in the project folder `root`.
+/// The document's file in the project folder `root`: where a save writes.
 pub fn document_path(root: &Path) -> PathBuf {
     root.join(DOCUMENT)
+}
+
+/// The document file a project folder actually holds: the current name,
+/// or the legacy one when that is all there is. Reads go through this so
+/// a project made before the rename still opens.
+pub fn existing_document_path(root: &Path) -> PathBuf {
+    let current = root.join(DOCUMENT);
+    if current.is_file() {
+        return current;
+    }
+    let legacy = root.join(LEGACY_DOCUMENT);
+    if legacy.is_file() || concat_doc::save::pending(&legacy).is_some() {
+        return legacy;
+    }
+    current
 }
 
 /// The document of the project folder `root`, read for a look and not
@@ -635,7 +655,7 @@ pub fn document_path(root: &Path) -> PathBuf {
 /// folder has no document yet. Nothing is written, a save left waiting
 /// included.
 pub fn read_document(root: &Path) -> Result<Option<Document<Model>>, String> {
-    let file = document_path(root);
+    let file = existing_document_path(root);
     let bytes = match std::fs::read(&file) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.visual"
+name = "Visual"
+kind = "effect"
+category = "Visual"
+order = 1
+description = "Gerak kamera pelan (melayang, zoom, atau pan) ditambah kecerahan, kontras, dan vignette."
+
+[[param]]
+key = "camera"
+label = "Kamera"
+type = "enum"
+values = [0, 1, 2, 3]
+labels = ["Diam", "Melayang", "Zoom", "Pan"]
+min = 0
+max = 3
+step = 1
+default = 0
+
+[[param]]
+key = "amount"
+label = "Kekuatan Gerak"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "brightness"
+label = "Kecerahan"
+unit = "%"
+min = -100
+max = 100
+step = 1
+default = 0
+
+[[param]]
+key = "contrast"
+label = "Kontras"
+unit = "%"
+min = -100
+max = 100
+step = 1
+default = 0
+
+[[param]]
+key = "vignette"
+label = "Vignette"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 0
+
+[wgsl]
+entry = "effect.wgsl"
+
+[card]
+params = { camera = 2, amount = 70, contrast = 20, vignette = 40 }
+moment = 2.5

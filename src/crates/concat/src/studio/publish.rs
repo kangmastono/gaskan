@@ -477,6 +477,35 @@ impl Studio {
         editor.set_inspector_jump_token(self.inspector_jump.0);
         editor.set_words_edit_token(self.words_edit);
         editor.set_library_audition(self.audition_of().unwrap_or("").into());
+        // The Loop page and its preview overlay; see studio::looping.
+        {
+            let state = &self.loop_state;
+            editor.set_loop_data(crate::ui::LoopData {
+                active: state.active,
+                has_clip: self.loop_has_clip(),
+                tool: state.tool,
+                motion: state.settings.motion,
+                strength: state.settings.strength as f32,
+                cycles: state.settings.cycles as f32,
+                speed: state.settings.speed as f32,
+                direction: state.settings.direction as f32,
+                feather: state.settings.feather as f32,
+                brush: state.brush as f32,
+                show_mask: state.show_mask,
+                previewing: state.previewing,
+                visual_camera: state.visual_camera,
+                visual_amount: state.visual_amount as f32,
+                visual_brightness: state.visual_brightness as f32,
+                visual_contrast: state.visual_contrast as f32,
+                visual_vignette: state.visual_vignette as f32,
+                overlay_kind: state.overlay_kind,
+                overlay_intensity: state.overlay_intensity as f32,
+                overlay_speed: state.overlay_speed as f32,
+            });
+            editor.set_loop_mask_path(self.loop_mask_path().into());
+            editor.set_loop_points_path(self.loop_points_path().into());
+            editor.set_loop_fit_token(state.fit_token);
+        }
         editor.set_inspector_jump_tab(self.inspector_jump.1.into());
         editor.set_inspector_jump_section(self.inspector_jump.2.into());
         let active = doc

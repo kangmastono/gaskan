@@ -1222,6 +1222,35 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         state.reload_packages(true);
     }));
 
+    // ── the Loop page ──
+    editor.on_loop_shown(on_window!(|state, shown: bool| {
+        state.loop_page_shown(shown);
+    }));
+    editor.on_loop_tool(on_window!(|state, tool: i32| {
+        state.loop_tool(tool);
+    }));
+    editor.on_loop_motion(on_window!(|state, motion: i32| {
+        state.loop_motion(motion);
+    }));
+    editor.on_loop_set(on_window!(|state, key: SharedString, value: f32| {
+        state.loop_set(key.as_str(), value);
+    }));
+    editor.on_loop_anchor_preset(on_window!(|state, preset: i32| {
+        state.loop_anchor_preset(preset);
+    }));
+    editor.on_loop_action(on_window!(|state, name: SharedString| {
+        state.loop_action(name.as_str());
+    }));
+    editor.on_loop_visual_camera(on_window!(|state, camera: i32| {
+        state.loop_visual_camera(camera);
+    }));
+    editor.on_loop_overlay_kind(on_window!(|state, kind: i32| {
+        state.loop_overlay_kind(kind);
+    }));
+    editor.on_loop_pointer(on_window!(|state, kind: i32, x: f32, y: f32| {
+        state.loop_pointer(kind, x, y);
+    }));
+
     // ── the inspector's effect stacks ──
     editor.on_add_effect(on_window!(|state, _audio: bool| {
         state.notify(&i18n::t("lib.pickEffectFilterLibrary"), false);

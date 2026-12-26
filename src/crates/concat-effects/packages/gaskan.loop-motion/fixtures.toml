@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+# Probe membaca piksel tengah gambar satu warna pada t=0.
+# Default (Daun) hanya menggeser gambar rata, jadi warna tetap.
+# Minimum kekuatan 0, warna tetap. Maksimum: keenam mask adalah
+# kotak kurangi sebesar layar penuh, jadi mask kosong dan gambar
+# tidak berubah.
+
+[[probe]]
+name = "default"
+input = [0.3, 0.2, 0.12, 1]
+expect = [0.3, 0.2, 0.12, 1]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+expect = [0.8, 0.5, 0.3, 1]
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.05, 0.15, 0.4, 1]
+expect = [0.05, 0.15, 0.4, 1]
+
+# Cahaya kekuatan penuh di tengah mask pada t=0: kilau hangat
+# ditambahkan di atas abu-abu tengah.
+[[probe]]
+name = "cahaya penuh"
+params = { motion = 14, strength = 100 }
+input = [0.18, 0.18, 0.18, 1]
+expect = [0.47091, 0.41815, 0.32585, 1]
+tolerance = 0.02
