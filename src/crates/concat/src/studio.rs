@@ -89,7 +89,8 @@ mod speech;
 #[cfg(test)]
 mod speed_curve_tests;
 mod stage;
-mod templates;
+#[path = "templates.rs"]
+mod builtin_templates;
 mod text;
 mod toast;
 pub use toast::ToastState;
