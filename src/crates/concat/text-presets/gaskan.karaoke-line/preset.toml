@@ -1,0 +1,21 @@
+id = "gaskan.karaoke-line"
+name = "Karaoke Line"
+language = "Latin"
+category = "Caption"
+order = 54
+offsetY = 0.3
+
+[style]
+content = "Sing along with me"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.065
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+shadow = true
+
+[[style.runs]]
+start = 0
+end = 4
+color = "#c6f432"

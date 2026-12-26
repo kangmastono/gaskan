@@ -514,6 +514,15 @@ names!(ShapeKind {
     Polygon = "polygon",
     Star = "star",
     Heart = "heart",
+    Bolt = "bolt",
+    Crown = "crown",
+    Diamond = "diamond",
+    Bell = "bell",
+    Flame = "flame",
+    Note = "note",
+    Check = "check",
+    Thumb = "thumb",
+    Hand = "hand",
 });
 names!(StrokeAlign { Center = "center", Inside = "inside", Outside = "outside" });
 names!(StrokeDash { Solid = "solid", Dashed = "dashed", Dotted = "dotted" });

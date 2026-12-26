@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.glow-runner"
+name = "Glow Runner"
+kind = "effect"
+category = "Beat"
+order = 11
+description = "A glowing runner silhouette over a pool of light, legs cycling. An original pictogram drawn by the shader - an approach to a runner sticker, not a photograph."
+
+[[param]]
+key = "size"
+label = "Size"
+unit = "%"
+min = 30
+max = 100
+step = 1
+default = 85
+
+[wgsl]
+entry = "effect.wgsl"

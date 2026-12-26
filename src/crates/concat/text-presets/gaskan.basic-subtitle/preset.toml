@@ -1,0 +1,16 @@
+id = "gaskan.basic-subtitle"
+name = "Subtitle"
+language = "Latin"
+category = "Basic"
+order = 55
+offsetY = 0.34
+
+[style]
+content = "Subtitle text"
+fontFamily = "Inter"
+fontWeight = 600
+fontSize = 0.05
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#000000"
+shadow = false

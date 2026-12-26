@@ -1,0 +1,16 @@
+id = "gaskan.lower-third-red"
+name = "Lower Third Red"
+language = "Latin"
+category = "Lower Third"
+order = 48
+offsetY = 0.32
+
+[style]
+content = "Name — Title"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.05
+color = "#ffffff"
+background = "#d90429"
+align = "left"
+shadow = false

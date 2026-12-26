@@ -1,6 +1,7 @@
 id = "concat.lower-third"
 name = "Lower third"
 language = "Latin"
+category = "Lower Third"
 order = 12
 offsetY = 0.32
 

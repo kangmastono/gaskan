@@ -1,0 +1,15 @@
+id = "gaskan.neon-blue"
+name = "Neon Blue"
+language = "Latin"
+category = "Glow & Neon"
+order = 42
+
+[style]
+content = "Neon Blue"
+fontFamily = "Space Grotesk"
+fontWeight = 700
+fontSize = 0.09
+color = "#e6fbff"
+strokeWidth = 0.008
+strokeColor = "#00c2ff"
+shadow = true

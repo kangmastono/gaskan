@@ -1,6 +1,7 @@
 id = "concat.poster"
 name = "Poster"
 language = "Latin"
+category = "Big & Bold"
 order = 1
 
 [style]

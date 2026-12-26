@@ -116,6 +116,12 @@ export global Editor {
     /// A title placed at the playhead in the look `preset` names;
     /// "default" is the plain title.
     callback library-add-text(preset: string);
+    /// The Text page's sidebar picked a shelf, by category name; empty
+    /// is every Latin preset.
+    callback library-title-category(category: string);
+    /// The Templates page's built-in shelf: lay the composition `id`
+    /// names down at the playhead.
+    callback library-add-template(id: string);
     /// The Stickers page placed a shape: which figure, and what to call
     /// the clip, in the interface's language.
     callback library-add-shape(shape: string, label: string);

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.beat-bars"
+name = "Beat Bars"
+kind = "effect"
+category = "Beat"
+order = 1
+description = "Spectrum-style bars along the bottom, bouncing on a tempo. The bars follow the tempo you set, not the sound itself - set the BPM to your music and put the clip where the first beat lands. Colour, bar count and height are yours to set."
+
+[[param]]
+key = "bpm"
+label = "Tempo"
+unit = "BPM"
+min = 40
+max = 240
+step = 1
+default = 120
+
+[[param]]
+key = "bars"
+label = "Bars"
+type = "int"
+min = 8
+max = 64
+step = 1
+default = 32
+
+[[param]]
+key = "height"
+label = "Height"
+unit = "%"
+min = 5
+max = 90
+step = 1
+default = 35
+
+[[param]]
+key = "color"
+label = "Colour"
+type = "color"
+min = 0
+max = 4294967295
+default = 4291228722
+
+[wgsl]
+entry = "effect.wgsl"

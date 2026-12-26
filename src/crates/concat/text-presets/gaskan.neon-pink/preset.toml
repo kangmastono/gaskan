@@ -1,0 +1,15 @@
+id = "gaskan.neon-pink"
+name = "Neon Pink"
+language = "Latin"
+category = "Glow & Neon"
+order = 41
+
+[style]
+content = "Neon Pink"
+fontFamily = "Pacifico"
+fontWeight = 400
+fontSize = 0.1
+color = "#ffd7f2"
+strokeWidth = 0.008
+strokeColor = "#ff2ea6"
+shadow = true

@@ -18,6 +18,7 @@
 //! font = "BigRed.ttf"          # optional: a file beside this one
 //! offsetY = 0.3                # optional: a frame-height fraction from centre
 //! language = "Latin"           # optional: the writing it is for; Latin when absent
+//! category = "Glow & Neon"     # optional: the Text page shelf; "Basic" when absent
 //! order = 10                   # optional: where it sorts; absent sorts last, by name
 //! sample = "Aa"                # optional: what its card draws; see TextPreset::sample
 //!
@@ -68,6 +69,11 @@ pub struct TextPreset {
     /// "Latin", "Japanese", "Hebrew". What the library filters and sorts
     /// presets by; a preset file that says nothing is Latin.
     pub language: String,
+    /// The shelf the Text page files it under: "Basic", "Glow & Neon",
+    /// "Outline", "Lower Third", "Big & Bold", "Caption". A preset file
+    /// that says nothing is Basic. The names are the library's own and,
+    /// like preset names, are not translated.
+    pub category: String,
     /// What its card draws in the look: the file's `sample`, else "Aa" for
     /// Latin and the first two characters of its words for any other
     /// writing, so a Japanese card shows Japanese.
@@ -85,6 +91,8 @@ struct PresetFile {
     offset_y: Option<f64>,
     #[serde(default)]
     language: Option<String>,
+    #[serde(default)]
+    category: Option<String>,
     /// Where it sorts among its neighbours; absent sorts last, by name.
     #[serde(default)]
     order: Option<i64>,
@@ -330,6 +338,11 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
         .map(|language| language.trim().to_owned())
         .filter(|language| !language.is_empty())
         .unwrap_or_else(|| "Latin".to_owned());
+    let category = file
+        .category
+        .map(|category| category.trim().to_owned())
+        .filter(|category| !category.is_empty())
+        .unwrap_or_else(|| "Basic".to_owned());
     let style = file.style.over(&file.name);
     let sample = file
         .sample
@@ -360,6 +373,7 @@ fn parse(text: &str, folder: Option<&Path>) -> Option<(i64, TextPreset)> {
             offset_y: file.offset_y,
             font,
             language,
+            category,
             sample,
         },
     ))

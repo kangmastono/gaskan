@@ -1,0 +1,16 @@
+id = "gaskan.lower-third-blue"
+name = "Lower Third Blue"
+language = "Latin"
+category = "Lower Third"
+order = 49
+offsetY = 0.32
+
+[style]
+content = "Name — Title"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.05
+color = "#ffffff"
+background = "#155eef"
+align = "left"
+shadow = false

@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.beat-ring"
+name = "Circular Spectrum"
+kind = "effect"
+category = "Beat"
+order = 2
+description = "A circular spectrum: small bars all round a ring, rainbow-graded, bouncing on a tempo, with the middle left empty for a photo or logo. The bars follow the tempo you set, not the sound itself - set the BPM to your music and put the clip where the first beat lands. Switch Colour Mode to a single colour if you prefer."
+
+[[param]]
+key = "bpm"
+label = "Tempo"
+unit = "BPM"
+min = 40
+max = 240
+step = 1
+default = 120
+
+[[param]]
+key = "bars"
+label = "Bars"
+type = "int"
+min = 12
+max = 96
+step = 1
+default = 48
+
+[[param]]
+key = "size"
+label = "Size"
+unit = "%"
+min = 10
+max = 95
+step = 1
+default = 55
+
+[[param]]
+key = "mode"
+label = "Colour Mode"
+type = "enum"
+values = [0, 1]
+labels = ["Rainbow", "Single colour"]
+default = 0
+min = 0
+max = 1
+
+[[param]]
+key = "color"
+label = "Colour"
+type = "color"
+min = 0
+max = 4294967295
+default = 4291228722
+
+[wgsl]
+entry = "effect.wgsl"

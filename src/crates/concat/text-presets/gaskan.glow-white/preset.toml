@@ -1,0 +1,15 @@
+id = "gaskan.glow-white"
+name = "Glow White"
+language = "Latin"
+category = "Glow & Neon"
+order = 40
+
+[style]
+content = "Glow White"
+fontFamily = "Montserrat"
+fontWeight = 800
+fontSize = 0.09
+color = "#ffffff"
+strokeWidth = 0.006
+strokeColor = "#9fd8ff"
+shadow = true

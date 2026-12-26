@@ -943,72 +943,458 @@ pub fn preview(
 /// starts: its kind, its proportions and its paint. `None` for a name no
 /// card has.
 pub fn shape_preset(name: &str) -> Option<ShapeStyle> {
-    use concat_doc::model::{LineHead, ShapeKind};
+    use concat_doc::model::{Gradient, LineHead, ShapeKind, ShapeShadow, StrokeDash};
     let base = ShapeStyle::default();
+    let glow = |color: Color| {
+        Some(ShapeShadow {
+            color,
+            angle: 90.0,
+            distance: 0.0,
+            blur: 0.06,
+        })
+    };
+    // The glossy sticker paint: a light-to-deep blend down the figure,
+    // a hairline of white on its edge and a soft shadow under it, so
+    // the flat figure reads as a raised, shiny sticker. Recolouring
+    // one is the inspector's fill and gradient colours.
+    let glossy = |kind: ShapeKind, light: Color, deep: Color| ShapeStyle {
+        kind,
+        corner_radius: 0.18,
+        fill: Some(light),
+        gradient: Some(Gradient {
+            color: deep,
+            angle: 90.0,
+            radial: false,
+        }),
+        stroke: Some(Color::WHITE),
+        stroke_width: 0.012,
+        shadow: Some(ShapeShadow {
+            color: Color {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 110,
+            },
+            angle: 90.0,
+            distance: 0.018,
+            blur: 0.035,
+        }),
+        ..base.clone()
+    };
     Some(match name {
-        "square" => base,
+        "square" => base.clone(),
         "rounded" => ShapeStyle {
             corner_radius: 0.3,
-            ..base
+            ..base.clone()
         },
         "circle" => ShapeStyle {
             kind: ShapeKind::Circle,
-            ..base
+            ..base.clone()
         },
         "ring" => ShapeStyle {
             kind: ShapeKind::Circle,
             fill: None,
             stroke: Some(Color::WHITE),
             stroke_width: 0.03,
-            ..base
+            ..base.clone()
         },
         "triangle" => ShapeStyle {
             kind: ShapeKind::Triangle,
-            ..base
+            ..base.clone()
         },
         "pentagon" => ShapeStyle {
             kind: ShapeKind::Polygon,
             sides: 5,
-            ..base
+            ..base.clone()
         },
         "polygon" => ShapeStyle {
             kind: ShapeKind::Polygon,
             sides: 6,
-            ..base
+            ..base.clone()
         },
         "star" => ShapeStyle {
             kind: ShapeKind::Star,
-            ..base
+            ..base.clone()
         },
         "heart" => ShapeStyle {
             kind: ShapeKind::Heart,
-            ..base
+            ..base.clone()
         },
         "pill" => ShapeStyle {
             height: base.width / 2.0,
             corner_radius: 1.0,
-            ..base
+            ..base.clone()
         },
         "parallelogram" => ShapeStyle {
             kind: ShapeKind::Parallelogram,
-            ..base
+            ..base.clone()
         },
         "trapezoid" => ShapeStyle {
             kind: ShapeKind::Trapezoid,
-            ..base
+            ..base.clone()
         },
         "line" => ShapeStyle {
             kind: ShapeKind::Line,
-            ..base
+            ..base.clone()
         },
         "arrow" => ShapeStyle {
             kind: ShapeKind::Arrow,
-            ..base
+            ..base.clone()
         },
         "double-arrow" => ShapeStyle {
             kind: ShapeKind::Arrow,
             start_head: Some(LineHead::Arrow),
-            ..base
+            ..base.clone()
+        },
+        // The Stickers page's styled figures: the same kinds, painted.
+        // Gaskan Bro's own presets; the ids are stable for ever, as the
+        // plain figures' are.
+        "sticker-badge-star" => ShapeStyle {
+            kind: ShapeKind::Star,
+            points: 12,
+            inner_radius: 0.78,
+            fill: Some(Color::rgb(0xff, 0xd4, 0x00)),
+            gradient: Some(Gradient {
+                color: Color::rgb(0xff, 0x8a, 0x00),
+                angle: 90.0,
+                radial: false,
+            }),
+            ..base.clone()
+        },
+        "sticker-badge-circle" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: Some(Color::rgb(0xd9, 0x04, 0x29)),
+            stroke: Some(Color::WHITE),
+            stroke_width: 0.02,
+            ..base.clone()
+        },
+        "sticker-heart-glow" => ShapeStyle {
+            kind: ShapeKind::Heart,
+            fill: Some(Color::rgb(0xff, 0x2e, 0x63)),
+            shadow: glow(Color {
+                r: 0xff,
+                g: 0x2e,
+                b: 0x63,
+                a: 170,
+            }),
+            ..base.clone()
+        },
+        "sticker-star-glow" => ShapeStyle {
+            kind: ShapeKind::Star,
+            fill: Some(Color::rgb(0xff, 0xe6, 0x00)),
+            shadow: glow(Color {
+                r: 0xff,
+                g: 0xe6,
+                b: 0x00,
+                a: 170,
+            }),
+            ..base.clone()
+        },
+        "sticker-sparkle" => ShapeStyle {
+            kind: ShapeKind::Star,
+            points: 4,
+            inner_radius: 0.22,
+            fill: Some(Color::WHITE),
+            shadow: glow(Color {
+                r: 0x9f,
+                g: 0xd8,
+                b: 0xff,
+                a: 200,
+            }),
+            ..base.clone()
+        },
+        "sticker-ring-dashed" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: None,
+            stroke: Some(Color::WHITE),
+            stroke_width: 0.025,
+            dash: StrokeDash::Dashed,
+            ..base.clone()
+        },
+        "sticker-ring-glow" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: None,
+            stroke: Some(Color::rgb(0x00, 0xc2, 0xff)),
+            stroke_width: 0.03,
+            shadow: glow(Color {
+                r: 0x00,
+                g: 0xc2,
+                b: 0xff,
+                a: 180,
+            }),
+            ..base.clone()
+        },
+        "sticker-arrow-red" => ShapeStyle {
+            kind: ShapeKind::Arrow,
+            width: 0.55,
+            stroke: Some(Color::rgb(0xff, 0x3b, 0x30)),
+            stroke_width: 0.05,
+            end_head: Some(LineHead::Triangle),
+            ..base.clone()
+        },
+        "sticker-arrow-lime" => ShapeStyle {
+            kind: ShapeKind::Arrow,
+            width: 0.55,
+            stroke: Some(Color::rgb(0xc6, 0xf4, 0x32)),
+            stroke_width: 0.05,
+            end_head: Some(LineHead::Triangle),
+            ..base.clone()
+        },
+        "sticker-line-dashed" => ShapeStyle {
+            kind: ShapeKind::Line,
+            width: 0.8,
+            stroke: Some(Color::WHITE),
+            stroke_width: 0.02,
+            dash: StrokeDash::Dashed,
+            ..base.clone()
+        },
+        "sticker-line-dotted" => ShapeStyle {
+            kind: ShapeKind::Line,
+            width: 0.8,
+            stroke: Some(Color::WHITE),
+            stroke_width: 0.03,
+            dash: StrokeDash::Dotted,
+            ..base.clone()
+        },
+        "sticker-bar-gradient" => ShapeStyle {
+            width: 0.9,
+            height: 0.07,
+            corner_radius: 1.0,
+            fill: Some(Color::rgb(0x15, 0x5e, 0xef)),
+            gradient: Some(Gradient {
+                color: Color::rgb(0xff, 0x2e, 0xa6),
+                angle: 0.0,
+                radial: false,
+            }),
+            ..base.clone()
+        },
+        "sticker-pill-red" => ShapeStyle {
+            width: 0.7,
+            height: 0.2,
+            corner_radius: 1.0,
+            fill: Some(Color::rgb(0xd9, 0x04, 0x29)),
+            ..base.clone()
+        },
+        "sticker-pill-lime" => ShapeStyle {
+            width: 0.7,
+            height: 0.2,
+            corner_radius: 1.0,
+            fill: Some(Color::rgb(0xc6, 0xf4, 0x32)),
+            ..base.clone()
+        },
+        "sticker-play" => ShapeStyle {
+            kind: ShapeKind::Triangle,
+            fill: Some(Color::WHITE),
+            shadow: glow(Color {
+                r: 0x00,
+                g: 0xc2,
+                b: 0xff,
+                a: 160,
+            }),
+            ..base.clone()
+        },
+        "sticker-hexagon-gradient" => ShapeStyle {
+            kind: ShapeKind::Polygon,
+            sides: 6,
+            fill: Some(Color::rgb(0x7c, 0x3a, 0xed)),
+            gradient: Some(Gradient {
+                color: Color::rgb(0x00, 0xc2, 0xff),
+                angle: 45.0,
+                radial: false,
+            }),
+            ..base.clone()
+        },
+        "sticker-burst" => ShapeStyle {
+            kind: ShapeKind::Star,
+            points: 16,
+            inner_radius: 0.62,
+            fill: Some(Color::rgb(0xff, 0x8a, 0x00)),
+            ..base.clone()
+        },
+        "sticker-frame" => ShapeStyle {
+            width: 0.8,
+            height: 0.45,
+            corner_radius: 0.08,
+            fill: None,
+            stroke: Some(Color::WHITE),
+            stroke_width: 0.025,
+            ..base.clone()
+        },
+        // The glossy 3D stickers: Gaskan Bro's own figures in the
+        // raised, shiny paint above. Generic shapes only - no brand
+        // marks. Colour variants sit beside each other on the shelf,
+        // and any of them recolours in the inspector.
+        "sticker3d-heart-red" => glossy(
+            ShapeKind::Heart,
+            Color::rgb(0xff, 0x8f, 0xa3),
+            Color::rgb(0xd9, 0x04, 0x29),
+        ),
+        "sticker3d-heart-pink" => glossy(
+            ShapeKind::Heart,
+            Color::rgb(0xff, 0xc2, 0xe2),
+            Color::rgb(0xff, 0x2e, 0xa6),
+        ),
+        "sticker3d-star-gold" => glossy(
+            ShapeKind::Star,
+            Color::rgb(0xff, 0xf3, 0x8a),
+            Color::rgb(0xf5, 0xa6, 0x00),
+        ),
+        "sticker3d-play-red" => glossy(
+            ShapeKind::Circle,
+            Color::rgb(0xff, 0x7a, 0x6b),
+            Color::rgb(0xc1, 0x12, 0x1f),
+        ),
+        "sticker3d-play-lime" => glossy(
+            ShapeKind::Circle,
+            Color::rgb(0xe6, 0xff, 0x9e),
+            Color::rgb(0x6f, 0xb8, 0x00),
+        ),
+        "sticker3d-bell-gold" => glossy(
+            ShapeKind::Bell,
+            Color::rgb(0xff, 0xf3, 0x8a),
+            Color::rgb(0xe0, 0x8a, 0x00),
+        ),
+        "sticker3d-flame" => glossy(
+            ShapeKind::Flame,
+            Color::rgb(0xff, 0xd4, 0x00),
+            Color::rgb(0xe6, 0x39, 0x00),
+        ),
+        "sticker3d-bolt-yellow" => glossy(
+            ShapeKind::Bolt,
+            Color::rgb(0xff, 0xf7, 0x8a),
+            Color::rgb(0xf5, 0xb8, 0x00),
+        ),
+        "sticker3d-bolt-blue" => glossy(
+            ShapeKind::Bolt,
+            Color::rgb(0xa8, 0xe6, 0xff),
+            Color::rgb(0x15, 0x5e, 0xef),
+        ),
+        "sticker3d-crown-gold" => glossy(
+            ShapeKind::Crown,
+            Color::rgb(0xff, 0xf3, 0x8a),
+            Color::rgb(0xd9, 0x8a, 0x00),
+        ),
+        "sticker3d-diamond-cyan" => glossy(
+            ShapeKind::Diamond,
+            Color::rgb(0xc8, 0xf7, 0xff),
+            Color::rgb(0x00, 0x9e, 0xc7),
+        ),
+        "sticker3d-diamond-pink" => glossy(
+            ShapeKind::Diamond,
+            Color::rgb(0xff, 0xd6, 0xf2),
+            Color::rgb(0xd6, 0x33, 0x9e),
+        ),
+        "sticker3d-note-purple" => glossy(
+            ShapeKind::Note,
+            Color::rgb(0xd6, 0xb8, 0xff),
+            Color::rgb(0x6d, 0x28, 0xd9),
+        ),
+        "sticker3d-note-lime" => glossy(
+            ShapeKind::Note,
+            Color::rgb(0xe6, 0xff, 0x9e),
+            Color::rgb(0x4d, 0x9e, 0x00),
+        ),
+        "sticker3d-check-green" => glossy(
+            ShapeKind::Check,
+            Color::rgb(0xa7, 0xf3, 0xb8),
+            Color::rgb(0x0e, 0x9e, 0x4d),
+        ),
+        "sticker3d-subscribe" => ShapeStyle {
+            width: 0.85,
+            height: 0.24,
+            ..glossy(
+                ShapeKind::Square,
+                Color::rgb(0xff, 0x7a, 0x6b),
+                Color::rgb(0xc1, 0x12, 0x1f),
+            )
+        },
+        "sticker3d-thumb-blue" => glossy(
+            ShapeKind::Thumb,
+            Color::rgb(0xa8, 0xe6, 0xff),
+            Color::rgb(0x15, 0x5e, 0xef),
+        ),
+        "sticker3d-thumb-lime" => glossy(
+            ShapeKind::Thumb,
+            Color::rgb(0xe6, 0xff, 0x9e),
+            Color::rgb(0x4d, 0x9e, 0x00),
+        ),
+        "sticker3d-thumb-pink" => glossy(
+            ShapeKind::Thumb,
+            Color::rgb(0xff, 0xc2, 0xe2),
+            Color::rgb(0xff, 0x2e, 0xa6),
+        ),
+        "sticker3d-thumb-gold" => glossy(
+            ShapeKind::Thumb,
+            Color::rgb(0xff, 0xf3, 0x8a),
+            Color::rgb(0xf5, 0xa6, 0x00),
+        ),
+        "sticker3d-hand" => glossy(
+            ShapeKind::Hand,
+            Color::rgb(0xff, 0xff, 0xff),
+            Color::rgb(0xc9, 0xd4, 0xe0),
+        ),
+        // Plain figures in the shelf's colours, for a sticker whose
+        // colour is the whole point. The inspector recolours any of
+        // them after placement.
+        "color-heart-white" => ShapeStyle {
+            kind: ShapeKind::Heart,
+            fill: Some(Color::WHITE),
+            ..base.clone()
+        },
+        "color-heart-black" => ShapeStyle {
+            kind: ShapeKind::Heart,
+            fill: Some(Color::rgb(0x14, 0x18, 0x1d)),
+            ..base.clone()
+        },
+        "color-heart-lime" => ShapeStyle {
+            kind: ShapeKind::Heart,
+            fill: Some(Color::rgb(0xc6, 0xf4, 0x32)),
+            ..base.clone()
+        },
+        "color-heart-blue" => ShapeStyle {
+            kind: ShapeKind::Heart,
+            fill: Some(Color::rgb(0x15, 0x5e, 0xef)),
+            ..base.clone()
+        },
+        "color-star-red" => ShapeStyle {
+            kind: ShapeKind::Star,
+            fill: Some(Color::rgb(0xff, 0x3b, 0x30)),
+            ..base.clone()
+        },
+        "color-star-yellow" => ShapeStyle {
+            kind: ShapeKind::Star,
+            fill: Some(Color::rgb(0xff, 0xd4, 0x00)),
+            ..base.clone()
+        },
+        "color-star-pink" => ShapeStyle {
+            kind: ShapeKind::Star,
+            fill: Some(Color::rgb(0xff, 0x2e, 0xa6)),
+            ..base.clone()
+        },
+        "color-star-lime" => ShapeStyle {
+            kind: ShapeKind::Star,
+            fill: Some(Color::rgb(0xc6, 0xf4, 0x32)),
+            ..base.clone()
+        },
+        "color-circle-white" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: Some(Color::WHITE),
+            ..base.clone()
+        },
+        "color-circle-black" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: Some(Color::rgb(0x14, 0x18, 0x1d)),
+            ..base.clone()
+        },
+        "color-circle-red" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: Some(Color::rgb(0xff, 0x3b, 0x30)),
+            ..base.clone()
+        },
+        "color-circle-blue" => ShapeStyle {
+            kind: ShapeKind::Circle,
+            fill: Some(Color::rgb(0x15, 0x5e, 0xef)),
+            ..base.clone()
         },
         _ => return None,
     })
@@ -1368,7 +1754,7 @@ pub fn remove_voice(kind: VoiceKind) -> VoiceMix {
 }
 
 /// The figures a shape can be, in the order the Shape section lists them.
-pub const SHAPE_KINDS: [ShapeKind; 10] = [
+pub const SHAPE_KINDS: [ShapeKind; 19] = [
     ShapeKind::Square,
     ShapeKind::Circle,
     ShapeKind::Triangle,
@@ -1379,6 +1765,15 @@ pub const SHAPE_KINDS: [ShapeKind; 10] = [
     ShapeKind::Polygon,
     ShapeKind::Star,
     ShapeKind::Heart,
+    ShapeKind::Bolt,
+    ShapeKind::Crown,
+    ShapeKind::Diamond,
+    ShapeKind::Bell,
+    ShapeKind::Flame,
+    ShapeKind::Note,
+    ShapeKind::Check,
+    ShapeKind::Thumb,
+    ShapeKind::Hand,
 ];
 
 /// What a line's end can wear, in the order the Shape section lists them.

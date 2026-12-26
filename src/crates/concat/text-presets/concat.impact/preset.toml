@@ -1,6 +1,7 @@
 id = "concat.impact"
 name = "Impact"
 language = "Latin"
+category = "Big & Bold"
 order = 9
 
 [style]

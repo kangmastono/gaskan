@@ -1,6 +1,7 @@
 id = "concat.block"
 name = "Block"
 language = "Latin"
+category = "Big & Bold"
 order = 7
 
 [style]

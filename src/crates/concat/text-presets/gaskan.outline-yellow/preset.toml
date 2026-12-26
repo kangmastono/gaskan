@@ -1,0 +1,15 @@
+id = "gaskan.outline-yellow"
+name = "Outline Yellow"
+language = "Latin"
+category = "Outline"
+order = 45
+
+[style]
+content = "Outline"
+fontFamily = "Bangers"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffd400"
+strokeWidth = 0.012
+strokeColor = "#000000"
+shadow = false

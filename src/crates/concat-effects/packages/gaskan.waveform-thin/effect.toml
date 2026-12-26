@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.waveform-thin"
+name = "Waveform Line"
+kind = "effect"
+category = "Beat"
+order = 4
+description = "A thin white waveform line across the middle, swelling on a tempo. It follows the tempo you set, not the sound itself - set the BPM to your music. Colour and height are yours to set."
+
+[[param]]
+key = "bpm"
+label = "Tempo"
+unit = "BPM"
+min = 40
+max = 240
+step = 1
+default = 120
+
+[[param]]
+key = "height"
+label = "Height"
+unit = "%"
+min = 2
+max = 60
+step = 1
+default = 22
+
+[[param]]
+key = "color"
+label = "Colour"
+type = "color"
+min = 0
+max = 4294967295
+default = 4294967295
+
+[wgsl]
+entry = "effect.wgsl"

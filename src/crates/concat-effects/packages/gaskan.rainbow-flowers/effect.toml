@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.rainbow-flowers"
+name = "Rainbow Flowers"
+kind = "effect"
+category = "Beat"
+order = 7
+description = "Two psychedelic rainbow flowers on stems, swaying gently. A sticker drawn by the shader - put it over any picture."
+
+[[param]]
+key = "size"
+label = "Size"
+unit = "%"
+min = 20
+max = 100
+step = 1
+default = 80
+
+[wgsl]
+entry = "effect.wgsl"

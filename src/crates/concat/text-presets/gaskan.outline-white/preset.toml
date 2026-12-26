@@ -1,0 +1,15 @@
+id = "gaskan.outline-white"
+name = "Outline White"
+language = "Latin"
+category = "Outline"
+order = 44
+
+[style]
+content = "Outline"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.11
+color = "#ffffff"
+strokeWidth = 0.014
+strokeColor = "#000000"
+shadow = false

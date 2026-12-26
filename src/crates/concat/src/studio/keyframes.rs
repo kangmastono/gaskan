@@ -1856,16 +1856,28 @@ impl Studio {
         );
 
         // The Text page's presets: the look each card draws its name in.
-        // Styles has the Latin ones and Languages, under it, the rest.
-        let cards: Vec<TextPresetData> = self.text_presets.iter().map(preset_card).collect();
-        let latin = |card: &TextPresetData| card.language.eq_ignore_ascii_case("latin");
+        // Styles has the Latin ones, narrowed to the shelf picked in the
+        // sidebar when one is; Languages, under it, has the rest.
+        let latin = |preset: &TextPreset| preset.language.eq_ignore_ascii_case("latin");
         sync(
             &models.style_presets,
-            cards.iter().filter(|card| latin(card)).cloned().collect(),
+            self.text_presets
+                .iter()
+                .filter(|preset| latin(preset))
+                .filter(|preset| {
+                    self.title_category.is_empty()
+                        || preset.category.eq_ignore_ascii_case(&self.title_category)
+                })
+                .map(preset_card)
+                .collect(),
         );
         sync(
             &models.language_presets,
-            cards.into_iter().filter(|card| !latin(card)).collect(),
+            self.text_presets
+                .iter()
+                .filter(|preset| !latin(preset))
+                .map(preset_card)
+                .collect(),
         );
 
         // The bin.

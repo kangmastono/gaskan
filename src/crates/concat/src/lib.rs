@@ -1168,6 +1168,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_library_add_text(on_window!(|state, preset: SharedString| {
         state.place_at_playhead(&format!("text:{preset}:Title"));
     }));
+    editor.on_library_title_category(on_window!(|state, category: SharedString| {
+        state.title_category = category.to_string();
+    }));
+    editor.on_library_add_template(on_window!(|state, id: SharedString| {
+        state.add_builtin_template(id.as_str());
+    }));
     // A figure from the Stickers page, named in the interface's language.
     editor.on_library_add_shape(on_window!(
         |state, shape: SharedString, label: SharedString| {

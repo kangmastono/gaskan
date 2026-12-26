@@ -614,6 +614,24 @@ pub enum ShapeKind {
     Star,
     /// A heart.
     Heart,
+    /// A lightning bolt.
+    Bolt,
+    /// A crown.
+    Crown,
+    /// A cut gem, point down.
+    Diamond,
+    /// A bell.
+    Bell,
+    /// A flame.
+    Flame,
+    /// A musical note.
+    Note,
+    /// A tick.
+    Check,
+    /// A thumbs-up hand.
+    Thumb,
+    /// A pointing hand cursor.
+    Hand,
     /// A figure this build does not know.
     Unknown(Raw),
 }
@@ -758,6 +776,15 @@ impl ShapeKind {
             | ShapeKind::Polygon
             | ShapeKind::Star
             | ShapeKind::Heart
+            | ShapeKind::Bolt
+            | ShapeKind::Crown
+            | ShapeKind::Diamond
+            | ShapeKind::Bell
+            | ShapeKind::Flame
+            | ShapeKind::Note
+            | ShapeKind::Check
+            | ShapeKind::Thumb
+            | ShapeKind::Hand
             | ShapeKind::Unknown(_) => 1.0,
         }
     }

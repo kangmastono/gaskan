@@ -1,0 +1,15 @@
+id = "gaskan.big-bold"
+name = "Big Bold"
+language = "Latin"
+category = "Big & Bold"
+order = 50
+
+[style]
+content = "BIG BOLD"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.16
+color = "#ffffff"
+strokeWidth = 0.01
+strokeColor = "#000000"
+shadow = true

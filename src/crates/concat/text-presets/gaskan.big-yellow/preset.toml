@@ -1,0 +1,15 @@
+id = "gaskan.big-yellow"
+name = "Big Yellow"
+language = "Latin"
+category = "Big & Bold"
+order = 51
+
+[style]
+content = "BIG TITLE"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.16
+color = "#ffd400"
+strokeWidth = 0.01
+strokeColor = "#000000"
+shadow = true

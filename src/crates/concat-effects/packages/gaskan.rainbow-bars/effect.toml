@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.rainbow-bars"
+name = "Rainbow Bars"
+kind = "effect"
+category = "Beat"
+order = 6
+description = "Rainbow spectrum bars with a reflection under them, bouncing on a tempo. They follow the tempo you set, not the sound itself - set the BPM to your music."
+
+[[param]]
+key = "bpm"
+label = "Tempo"
+unit = "BPM"
+min = 40
+max = 240
+step = 1
+default = 120
+
+[[param]]
+key = "bars"
+label = "Bars"
+type = "int"
+min = 12
+max = 72
+step = 1
+default = 36
+
+[[param]]
+key = "height"
+label = "Height"
+unit = "%"
+min = 5
+max = 70
+step = 1
+default = 42
+
+[wgsl]
+entry = "effect.wgsl"

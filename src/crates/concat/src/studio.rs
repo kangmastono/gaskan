@@ -89,6 +89,7 @@ mod speech;
 #[cfg(test)]
 mod speed_curve_tests;
 mod stage;
+mod templates;
 mod text;
 mod toast;
 pub use toast::ToastState;
@@ -1304,6 +1305,9 @@ pub struct Studio {
     /// Every speaker the voice engine offers, in its own order.
     /// The looks the Text page offers; see `presets`.
     pub text_presets: Vec<TextPreset>,
+    /// The Text page shelf being shown, by category name; empty is every
+    /// Latin preset. See `presets::TextPreset::category`.
+    pub title_category: String,
     /// The fonts in the app's own folder - imported from the Text
     /// inspector, or brought by a preset - as (family, file), read once at
     /// start and added to as files come in. Offered to every title; a
@@ -3056,6 +3060,7 @@ impl Studio {
             meters: crate::meters::MeterFeed::default(),
             voiceover: crate::panes::voiceover::VoiceoverPane::default(),
             text_presets,
+            title_category: String::new(),
             installed_fonts: presets::installed_fonts(&host.dirs),
             system_fonts: Vec::new(),
             fonts_published: std::cell::Cell::new(None),

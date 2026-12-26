@@ -41,6 +41,24 @@ pub enum Figure {
     Star(u32, f32),
     /// A heart.
     Heart,
+    /// A lightning bolt.
+    Bolt,
+    /// A crown.
+    Crown,
+    /// A cut gem, point down.
+    Diamond,
+    /// A bell.
+    Bell,
+    /// A flame.
+    Flame,
+    /// A musical note.
+    Note,
+    /// A tick.
+    Check,
+    /// A thumbs-up hand.
+    Thumb,
+    /// A pointing hand cursor.
+    Hand,
     /// A straight stroke across the box.
     Line,
 }
@@ -426,7 +444,57 @@ fn figure_path(style: &ShapeStyle, bounds: Rect) -> Option<Path> {
             return path.finish();
         }
         Figure::Heart => return heart(bounds),
+        Figure::Bell => return bell(bounds),
+        Figure::Thumb => return thumb(bounds),
+        Figure::Hand => return hand(bounds),
+        Figure::Flame => return flame(bounds),
+        Figure::Note => return note(bounds),
         Figure::Line => return None,
+        // The sticker figures drawn as corners, in box fractions.
+        Figure::Bolt => [
+            (0.58, 0.0),
+            (0.22, 0.56),
+            (0.42, 0.56),
+            (0.34, 1.0),
+            (0.8, 0.4),
+            (0.58, 0.4),
+        ]
+        .iter()
+        .map(|(u, v)| Point::from_xy(left + u * w, top + v * h))
+        .collect(),
+        Figure::Crown => [
+            (0.04, 0.82),
+            (0.0, 0.3),
+            (0.26, 0.52),
+            (0.5, 0.14),
+            (0.74, 0.52),
+            (1.0, 0.3),
+            (0.96, 0.82),
+        ]
+        .iter()
+        .map(|(u, v)| Point::from_xy(left + u * w, top + v * h))
+        .collect(),
+        Figure::Diamond => [
+            (0.28, 0.08),
+            (0.72, 0.08),
+            (0.98, 0.38),
+            (0.5, 0.96),
+            (0.02, 0.38),
+        ]
+        .iter()
+        .map(|(u, v)| Point::from_xy(left + u * w, top + v * h))
+        .collect(),
+        Figure::Check => [
+            (0.08, 0.52),
+            (0.34, 0.78),
+            (0.92, 0.18),
+            (1.0, 0.3),
+            (0.38, 0.96),
+            (0.0, 0.62),
+        ]
+        .iter()
+        .map(|(u, v)| Point::from_xy(left + u * w, top + v * h))
+        .collect(),
         Figure::Square => vec![
             Point::from_xy(left, top),
             Point::from_xy(right, top),
@@ -559,6 +627,207 @@ fn heart(bounds: Rect) -> Option<Path> {
     let (a, b) = at(0.12, -0.02);
     let (c, d) = at(0.5, 0.05);
     path.cubic_to(a, b, c, d, sx, sy);
+    path.close();
+    path.finish()
+}
+
+
+/// A thumbs-up hand filling `bounds`: a fist with the thumb raised,
+/// drawn as one rounded outline.
+fn thumb(bounds: Rect) -> Option<Path> {
+    let (x, y, w, h) = (bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    let at = |u: f32, v: f32| (x + u * w, y + v * h);
+    let mut path = PathBuilder::new();
+    let (sx, sy) = at(0.42, 0.98);
+    path.move_to(sx, sy);
+    let (e, f) = at(0.42, 0.52);
+    path.line_to(e, f);
+    // Up the thumb's left side and over its tip.
+    let (a, b) = at(0.44, 0.3);
+    let (c, d) = at(0.52, 0.08);
+    let (e, f) = at(0.64, 0.06);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.76, 0.04);
+    let (c, d) = at(0.8, 0.16);
+    let (e, f) = at(0.74, 0.3);
+    path.cubic_to(a, b, c, d, e, f);
+    // Down into the fist's knuckles and round its right side.
+    let (a, b) = at(0.72, 0.38);
+    let (c, d) = at(0.9, 0.4);
+    let (e, f) = at(0.92, 0.52);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.94, 0.66);
+    let (c, d) = at(0.9, 0.72);
+    let (e, f) = at(0.88, 0.8);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.86, 0.92);
+    let (c, d) = at(0.78, 0.98);
+    let (e, f) = at(0.66, 0.98);
+    path.cubic_to(a, b, c, d, e, f);
+    path.close();
+    // The cuff.
+    let (e, f) = at(0.08, 0.52);
+    path.move_to(e, f);
+    let (e, f) = at(0.36, 0.52);
+    path.line_to(e, f);
+    let (e, f) = at(0.36, 0.98);
+    path.line_to(e, f);
+    let (e, f) = at(0.08, 0.98);
+    path.line_to(e, f);
+    path.close();
+    path.finish()
+}
+
+/// A pointing hand cursor filling `bounds`: index finger raised,
+/// the rest curled, as one rounded outline.
+fn hand(bounds: Rect) -> Option<Path> {
+    let (x, y, w, h) = (bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    let at = |u: f32, v: f32| (x + u * w, y + v * h);
+    let mut path = PathBuilder::new();
+    let (sx, sy) = at(0.34, 0.98);
+    path.move_to(sx, sy);
+    let (e, f) = at(0.34, 0.44);
+    path.line_to(e, f);
+    // Up the index finger and over its tip.
+    let (a, b) = at(0.34, 0.2);
+    let (c, d) = at(0.38, 0.04);
+    let (e, f) = at(0.47, 0.04);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.56, 0.04);
+    let (c, d) = at(0.58, 0.18);
+    let (e, f) = at(0.58, 0.34);
+    path.cubic_to(a, b, c, d, e, f);
+    // The curled fingers' bumps down the right side.
+    let (a, b) = at(0.68, 0.3);
+    let (c, d) = at(0.76, 0.38);
+    let (e, f) = at(0.74, 0.48);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.84, 0.46);
+    let (c, d) = at(0.88, 0.56);
+    let (e, f) = at(0.84, 0.64);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.86, 0.78);
+    let (c, d) = at(0.8, 0.98);
+    let (e, f) = at(0.66, 0.98);
+    path.cubic_to(a, b, c, d, e, f);
+    path.close();
+    path.finish()
+}
+
+/// A bell filling `bounds`: a dome flaring to a skirt, a knob on top
+/// and a clapper under the skirt, drawn as one outline.
+fn bell(bounds: Rect) -> Option<Path> {
+    let (x, y, w, h) = (bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    let at = |u: f32, v: f32| (x + u * w, y + v * h);
+    let mut path = PathBuilder::new();
+    let (sx, sy) = at(0.5, 0.02);
+    path.move_to(sx, sy);
+    // The knob and the dome's right side, flaring to the skirt.
+    let (a, b) = at(0.58, 0.02);
+    let (c, d) = at(0.6, 0.1);
+    let (e, f) = at(0.62, 0.16);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.78, 0.26);
+    let (c, d) = at(0.8, 0.52);
+    let (e, f) = at(0.84, 0.68);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.9, 0.78);
+    let (c, d) = at(0.96, 0.8);
+    let (e, f) = at(0.96, 0.86);
+    path.cubic_to(a, b, c, d, e, f);
+    let (e, f) = at(0.04, 0.86);
+    path.line_to(e, f);
+    // Up the left side, the mirror of the right.
+    let (a, b) = at(0.04, 0.8);
+    let (c, d) = at(0.1, 0.78);
+    let (e, f) = at(0.16, 0.68);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.2, 0.52);
+    let (c, d) = at(0.22, 0.26);
+    let (e, f) = at(0.38, 0.16);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.4, 0.1);
+    let (c, d) = at(0.42, 0.02);
+    path.cubic_to(a, b, c, d, sx, sy);
+    path.close();
+    // The clapper: a disc under the skirt, its own subpath.
+    let (cx, cy) = at(0.5, 0.93);
+    let (rx, ry) = (w * 0.09, h * 0.07);
+    let k = 0.552_284_8;
+    path.move_to(cx, cy - ry);
+    path.cubic_to(cx + rx * k, cy - ry, cx + rx, cy - ry * k, cx + rx, cy);
+    path.cubic_to(cx + rx, cy + ry * k, cx + rx * k, cy + ry, cx, cy + ry);
+    path.cubic_to(cx - rx * k, cy + ry, cx - rx, cy + ry * k, cx - rx, cy);
+    path.cubic_to(cx - rx, cy - ry * k, cx - rx * k, cy - ry, cx, cy - ry);
+    path.close();
+    path.finish()
+}
+
+/// A flame filling `bounds`: a teardrop leaning right, its tip curled.
+fn flame(bounds: Rect) -> Option<Path> {
+    let (x, y, w, h) = (bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    let at = |u: f32, v: f32| (x + u * w, y + v * h);
+    let mut path = PathBuilder::new();
+    let (sx, sy) = at(0.56, 0.0);
+    path.move_to(sx, sy);
+    let (a, b) = at(0.6, 0.22);
+    let (c, d) = at(0.86, 0.34);
+    let (e, f) = at(0.88, 0.62);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.9, 0.86);
+    let (c, d) = at(0.72, 1.0);
+    let (e, f) = at(0.5, 1.0);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.28, 1.0);
+    let (c, d) = at(0.12, 0.86);
+    let (e, f) = at(0.14, 0.64);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.16, 0.46);
+    let (c, d) = at(0.3, 0.36);
+    let (e, f) = at(0.36, 0.24);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.42, 0.34);
+    let (c, d) = at(0.5, 0.34);
+    let (e, f) = at(0.52, 0.22);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.53, 0.12);
+    let (c, d) = at(0.54, 0.05);
+    path.cubic_to(a, b, c, d, sx, sy);
+    path.close();
+    path.finish()
+}
+
+/// A musical note filling `bounds`: a stem with a flag, and the head
+/// an ellipse at its foot, drawn as one outline.
+fn note(bounds: Rect) -> Option<Path> {
+    let (x, y, w, h) = (bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    let at = |u: f32, v: f32| (x + u * w, y + v * h);
+    let mut path = PathBuilder::new();
+    // The stem and flag, from the stem's top down its right side.
+    let (sx, sy) = at(0.52, 0.06);
+    path.move_to(sx, sy);
+    let (a, b) = at(0.78, 0.1);
+    let (c, d) = at(0.9, 0.24);
+    let (e, f) = at(0.84, 0.42);
+    path.cubic_to(a, b, c, d, e, f);
+    let (a, b) = at(0.8, 0.3);
+    let (c, d) = at(0.7, 0.24);
+    let (e, f) = at(0.62, 0.22);
+    path.cubic_to(a, b, c, d, e, f);
+    let (e, f) = at(0.62, 0.78);
+    path.line_to(e, f);
+    let (e, f) = at(0.52, 0.78);
+    path.line_to(e, f);
+    path.close();
+    // The head: an ellipse leaning on the stem's foot.
+    let (cx, cy) = at(0.38, 0.84);
+    let (rx, ry) = (w * 0.26, h * 0.15);
+    let k = 0.552_284_8;
+    path.move_to(cx, cy - ry);
+    path.cubic_to(cx + rx * k, cy - ry, cx + rx, cy - ry * k, cx + rx, cy);
+    path.cubic_to(cx + rx, cy + ry * k, cx + rx * k, cy + ry, cx, cy + ry);
+    path.cubic_to(cx - rx * k, cy + ry, cx - rx, cy + ry * k, cx - rx, cy);
+    path.cubic_to(cx - rx, cy - ry * k, cx - rx * k, cy - ry, cx, cy - ry);
     path.close();
     path.finish()
 }

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.neon-city-bars"
+name = "Neon City Bars"
+kind = "effect"
+category = "Beat"
+order = 5
+description = "Neon spectrum bars like a city skyline over a glowing baseline, bouncing on a tempo. They follow the tempo you set, not the sound itself - set the BPM to your music."
+
+[[param]]
+key = "bpm"
+label = "Tempo"
+unit = "BPM"
+min = 40
+max = 240
+step = 1
+default = 120
+
+[[param]]
+key = "bars"
+label = "Bars"
+type = "int"
+min = 12
+max = 72
+step = 1
+default = 40
+
+[[param]]
+key = "height"
+label = "Height"
+unit = "%"
+min = 5
+max = 90
+step = 1
+default = 55
+
+[wgsl]
+entry = "effect.wgsl"

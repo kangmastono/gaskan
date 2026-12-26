@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.spiral-ring"
+name = "Spiral Ring"
+kind = "effect"
+category = "Beat"
+order = 9
+description = "A spirograph torus of rainbow lines, turning slowly. A rotating animation - it does not follow the sound."
+
+[[param]]
+key = "size"
+label = "Size"
+unit = "%"
+min = 20
+max = 100
+step = 1
+default = 85
+
+[wgsl]
+entry = "effect.wgsl"

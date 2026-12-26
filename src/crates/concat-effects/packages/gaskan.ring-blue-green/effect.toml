@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.ring-blue-green"
+name = "Spectrum Ring"
+kind = "effect"
+category = "Beat"
+order = 8
+description = "A circular spectrum graded blue to green, with light rays spreading out and the middle left empty for text, a photo or a logo. The bars follow the tempo you set, not the sound itself - set the BPM to your music."
+
+[[param]]
+key = "bpm"
+label = "Tempo"
+unit = "BPM"
+min = 40
+max = 240
+step = 1
+default = 120
+
+[[param]]
+key = "bars"
+label = "Bars"
+type = "int"
+min = 24
+max = 120
+step = 1
+default = 72
+
+[[param]]
+key = "size"
+label = "Size"
+unit = "%"
+min = 10
+max = 90
+step = 1
+default = 52
+
+[wgsl]
+entry = "effect.wgsl"

@@ -1,0 +1,16 @@
+id = "gaskan.caption-yellow"
+name = "Caption Yellow"
+language = "Latin"
+category = "Caption"
+order = 53
+offsetY = 0.3
+
+[style]
+content = "Caption text here"
+fontFamily = "Montserrat"
+fontWeight = 900
+fontSize = 0.06
+color = "#ffe600"
+strokeWidth = 0.01
+strokeColor = "#000000"
+shadow = false

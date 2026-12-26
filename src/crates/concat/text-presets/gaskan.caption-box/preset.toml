@@ -1,0 +1,15 @@
+id = "gaskan.caption-box"
+name = "Caption Box"
+language = "Latin"
+category = "Caption"
+order = 52
+offsetY = 0.3
+
+[style]
+content = "Caption text here"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.055
+color = "#ffffff"
+background = "#000000"
+shadow = false

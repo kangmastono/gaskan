@@ -1,0 +1,15 @@
+id = "gaskan.glow-lime"
+name = "Glow Lime"
+language = "Latin"
+category = "Glow & Neon"
+order = 43
+
+[style]
+content = "Glow Lime"
+fontFamily = "Archivo Black"
+fontWeight = 400
+fontSize = 0.09
+color = "#f4ffd6"
+strokeWidth = 0.007
+strokeColor = "#8ee000"
+shadow = true

@@ -557,11 +557,12 @@ export component MediaCard inherits Rectangle {
                 // is a waveform, a still says its format — so a badge would
                 // repeat information the card gives away at a glance.
 
-                // Duration, bottom right, on its own scrim because what is behind
+                // Duration, top right, on its own scrim because what is behind
                 // it is a video frame and cannot be relied on for contrast.
+                // The bottom right corner is the add button's.
                 Rectangle {
                     x: parent.width - self.width - 4px;
-                    y: parent.height - self.height - 4px;
+                    y: 4px;
                     width: stamp.width + 7px;
                     height: stamp.height + 2px;
                     border-radius: Theme.r-xs;
@@ -636,10 +637,45 @@ export component MediaCard inherits Rectangle {
                     }
                 }
 
+                // The add button: a round + in the thumbnail's bottom
+                // right corner, always there. One click puts the media
+                // on the timeline at the playhead - the same as a
+                // double click on the card - and the preview shows it.
+                // Its own touch area, inside the card's, so the press
+                // does not also select or start a drag.
+                Rectangle {
+                    x: parent.width - self.width - 4px;
+                    y: parent.height - self.height - 4px;
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 11px;
+                    background: add.has-hover ? Theme.accent : Theme.scrim;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        glyph: Glyph.plus;
+                        size: 12px;
+                        tint: add.has-hover ? Theme.on-accent : Theme.accent;
+                    }
+
+                    add := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.activated(); }
+                    }
+
+                    Tip {
+                        text: "Add to timeline";
+                        active: add.has-hover;
+                    }
+                }
+
                 // Hover-only: a permanent delete button on every card in a
                 // full bin is one bin's worth of invitations to lose work.
                 if card.has-hover: Rectangle {
-                    x: parent.width - self.width - 4px;
+                    x: 4px;
                     y: 4px;
                     width: 18px;
                     height: 18px;
@@ -1065,9 +1101,9 @@ component CatalogueCard inherits Rectangle {
                     y: parent.height - self.height - 4px;
                     width: 20px;
                     height: 20px;
-                    border-radius: Theme.r-xs;
-                    background: plus.has-hover ? Theme.accent : Theme.scrim;
-                    visible: root.item.enabled && (card.has-hover || plus.has-hover);
+                    border-radius: 10px;
+                    background: Theme.accent;
+                    visible: root.item.enabled;
 
                     plus := TouchArea {
                         mouse-cursor: pointer;
@@ -1079,7 +1115,7 @@ component CatalogueCard inherits Rectangle {
                         y: (parent.height - self.height) / 2;
                         glyph: Glyph.plus;
                         size: 11px;
-                        tint: plus.has-hover ? Theme.on-accent : Theme.on-scrim;
+                        tint: Theme.on-accent;
                     }
                 }
             }
@@ -1163,13 +1199,13 @@ component PresetCard inherits Rectangle {
                     overflow: elide;
                 }
 
-                if touch.has-hover: Rectangle {
+                Rectangle {
                     x: parent.width - self.width - 4px;
                     y: parent.height - self.height - 4px;
                     width: 20px;
                     height: 20px;
-                    border-radius: Theme.r-xs;
-                    background: Theme.scrim;
+                    border-radius: 10px;
+                    background: Theme.accent;
 
                     Icon {
                         x: (parent.width - self.width) / 2;
@@ -1386,6 +1422,10 @@ struct ShapeCardData {
     id: string,
     label: string,
     commands: string,
+    /// The figure's paint, for a styled sticker; transparent fill is
+    /// the plain outline card.
+    fill: color,
+    stroke: color,
 }
 
 // One figure, as a card: its outline in ink on a square tile, the name
@@ -1428,8 +1468,9 @@ component ShapeCard inherits Rectangle {
                     viewbox-width: 24;
                     viewbox-height: 24;
                     commands: root.shape.commands;
-                    fill: transparent;
-                    stroke: touch.has-hover ? Theme.fg : Theme.fg-muted;
+                    fill: root.shape.fill;
+                    stroke: root.shape.stroke.alpha > 0 ? root.shape.stroke
+                        : touch.has-hover ? Theme.fg : Theme.fg-muted;
                     // Lucide's weight on the 24 grid, scaled with the
                     // mark, the way `Stroked` does it.
                     stroke-width: self.width * 1.6 / 24;
@@ -1437,13 +1478,13 @@ component ShapeCard inherits Rectangle {
                     stroke-line-join: round;
                 }
 
-                if touch.has-hover: Rectangle {
+                Rectangle {
                     x: parent.width - self.width - 4px;
                     y: parent.height - self.height - 4px;
                     width: 20px;
                     height: 20px;
-                    border-radius: Theme.r-xs;
-                    background: Theme.scrim;
+                    border-radius: 10px;
+                    background: Theme.accent;
 
                     Icon {
                         x: (parent.width - self.width) / 2;
@@ -1475,6 +1516,9 @@ component ShapeCard inherits Rectangle {
 export component ShapeGrid inherits Rectangle {
     /// Placed by a click; a drag carries the same payload itself.
     callback placed(shape: string, label: string);
+    /// The shelf showing: 0 = All, 1 = Shapes, 2 = Badges,
+    /// 3 = Arrows & Lines, 4 = Glow, 5 = 3D Stickers, 6 = Colors.
+    in property <int> category;
 
     // The ids are written into project files, so they are stable for ever;
     // see ShapeKind in concat-doc.
@@ -1508,6 +1552,189 @@ export component ShapeGrid inherits Rectangle {
             commands: "M3 12h18 M9 6l-6 6 6 6 M15 6l6 6-6 6" },
     ];
 
+    // The styled figures: Gaskan Bro's own stickers, painted on the
+    // card the way they land. Their names are the library's own and
+    // are not translated, as preset names are not.
+    property <[ShapeCardData]> badges: [
+        { id: "sticker-badge-star", label: "Sale Badge",
+            commands: "M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z",
+            fill: #ffd400, stroke: #ff8a00 },
+        { id: "sticker-badge-circle", label: "Red Badge",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: #d90429, stroke: #ffffff },
+        { id: "sticker-burst", label: "Burst",
+            commands: "M12 2l1.8 4.6L18 4l-1 4.8L21.5 9 18 12l3.5 3L17 15.2 18 20l-4.2-2.6L12 22l-1.8-4.6L6 20l1-4.8L2.5 15 6 12 2.5 9 7 8.8 6 4l4.2 2.6z",
+            fill: #ff8a00, stroke: #ff8a00 },
+        { id: "sticker-pill-red", label: "Red Pill",
+            commands: "M8 8h8a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8z",
+            fill: #d90429, stroke: #d90429 },
+        { id: "sticker-pill-lime", label: "Lime Pill",
+            commands: "M8 8h8a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8z",
+            fill: #c6f432, stroke: #c6f432 },
+        { id: "sticker-bar-gradient", label: "Gradient Bar",
+            commands: "M3 10h18a2 2 0 0 1 0 4H3a2 2 0 0 1 0-4z",
+            fill: #155eef, stroke: #ff2ea6 },
+        { id: "sticker-hexagon-gradient", label: "Hexagon",
+            commands: "M12 2l8.66 5v10L12 22l-8.66-5V7z",
+            fill: #7c3aed, stroke: #00c2ff },
+        { id: "sticker-frame", label: "Frame",
+            commands: "M3 6h18v12H3z",
+            fill: transparent, stroke: #ffffff },
+    ];
+
+    property <[ShapeCardData]> arrows: [
+        { id: "sticker-arrow-red", label: "Red Arrow",
+            commands: "M3 12h15 M13 5l7 7-7 7",
+            fill: transparent, stroke: #ff3b30 },
+        { id: "sticker-arrow-lime", label: "Lime Arrow",
+            commands: "M3 12h15 M13 5l7 7-7 7",
+            fill: transparent, stroke: #c6f432 },
+        { id: "sticker-line-dashed", label: "Dashed Line",
+            commands: "M3 12h18",
+            fill: transparent, stroke: #ffffff },
+        { id: "sticker-line-dotted", label: "Dotted Line",
+            commands: "M3 12h18",
+            fill: transparent, stroke: #ffffff },
+        { id: "sticker-ring-dashed", label: "Dashed Ring",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: transparent, stroke: #ffffff },
+    ];
+
+    property <[ShapeCardData]> glow: [
+        { id: "sticker-heart-glow", label: "Glow Heart",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #ff2e63, stroke: #ff2e63 },
+        { id: "sticker-star-glow", label: "Glow Star",
+            commands: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+            fill: #ffe600, stroke: #ffe600 },
+        { id: "sticker-sparkle", label: "Sparkle",
+            commands: "M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z",
+            fill: #ffffff, stroke: #9fd8ff },
+        { id: "sticker-ring-glow", label: "Glow Ring",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: transparent, stroke: #00c2ff },
+        { id: "sticker-play", label: "Play",
+            commands: "M7 4l13 8-13 8z",
+            fill: #ffffff, stroke: #00c2ff },
+    ];
+
+    // The glossy 3D stickers: raised, shiny figures in colour
+    // variants. Generic shapes only, drawn here; the card shows the
+    // figure in its main colour.
+    property <[ShapeCardData]> stickers3d: [
+        { id: "sticker3d-heart-red", label: "3D Heart",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #ff4d6d, stroke: #ffffff },
+        { id: "sticker3d-heart-pink", label: "3D Heart Pink",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #ff2ea6, stroke: #ffffff },
+        { id: "sticker3d-star-gold", label: "3D Star",
+            commands: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+            fill: #ffc400, stroke: #ffffff },
+        { id: "sticker3d-play-red", label: "Play Button",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M10 8l6 4-6 4z",
+            fill: #e01e2b, stroke: #ffffff },
+        { id: "sticker3d-play-lime", label: "Play Lime",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M10 8l6 4-6 4z",
+            fill: #8ee000, stroke: #ffffff },
+        { id: "sticker3d-bell-gold", label: "3D Bell",
+            commands: "M12 3a6 6 0 0 1 6 6c0 5 2 6 2 6H4s2-1 2-6a6 6 0 0 1 6-6z M10 19a2 2 0 0 0 4 0",
+            fill: #ffb300, stroke: #ffffff },
+        { id: "sticker3d-flame", label: "3D Flame",
+            commands: "M12 2c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-5 0-7z",
+            fill: #ff6a00, stroke: #ffffff },
+        { id: "sticker3d-bolt-yellow", label: "3D Bolt",
+            commands: "M13 2L4 14h6l-1 8 9-12h-6z",
+            fill: #ffd400, stroke: #ffffff },
+        { id: "sticker3d-bolt-blue", label: "Bolt Blue",
+            commands: "M13 2L4 14h6l-1 8 9-12h-6z",
+            fill: #2e7bff, stroke: #ffffff },
+        { id: "sticker3d-crown-gold", label: "3D Crown",
+            commands: "M3 18h18 M4 18L2.5 7l6 4L12 4l3.5 7 6-4L20 18z",
+            fill: #ffb300, stroke: #ffffff },
+        { id: "sticker3d-diamond-cyan", label: "3D Diamond",
+            commands: "M7 3h10l4 6-9 12L3 9z M3 9h18 M12 21L8.5 9 12 3l3.5 6z",
+            fill: #00c2e0, stroke: #ffffff },
+        { id: "sticker3d-diamond-pink", label: "Diamond Pink",
+            commands: "M7 3h10l4 6-9 12L3 9z M3 9h18 M12 21L8.5 9 12 3l3.5 6z",
+            fill: #ff5ec4, stroke: #ffffff },
+        { id: "sticker3d-note-purple", label: "3D Note",
+            commands: "M9 18V5l10-2v13 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z",
+            fill: #8b3dff, stroke: #ffffff },
+        { id: "sticker3d-note-lime", label: "Note Lime",
+            commands: "M9 18V5l10-2v13 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z",
+            fill: #6fc400, stroke: #ffffff },
+        { id: "sticker3d-check-green", label: "3D Check",
+            commands: "M4 12.5l5 5L20 6.5",
+            fill: transparent, stroke: #12b76a },
+        { id: "sticker3d-thumb-blue", label: "3D Thumb",
+            commands: "M7 22V11 M7 11l4.5-8c2.5 0 3 2 2.3 5H20a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 18.8 19H7",
+            fill: #2e7bff, stroke: #ffffff },
+        { id: "sticker3d-thumb-lime", label: "Thumb Lime",
+            commands: "M7 22V11 M7 11l4.5-8c2.5 0 3 2 2.3 5H20a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 18.8 19H7",
+            fill: #6fc400, stroke: #ffffff },
+        { id: "sticker3d-thumb-pink", label: "Thumb Pink",
+            commands: "M7 22V11 M7 11l4.5-8c2.5 0 3 2 2.3 5H20a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 18.8 19H7",
+            fill: #ff2ea6, stroke: #ffffff },
+        { id: "sticker3d-thumb-gold", label: "Thumb Gold",
+            commands: "M7 22V11 M7 11l4.5-8c2.5 0 3 2 2.3 5H20a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 18.8 19H7",
+            fill: #ffc400, stroke: #ffffff },
+        { id: "sticker3d-hand", label: "Hand Cursor",
+            commands: "M9 21V6a1.8 1.8 0 0 1 3.6 0v5l4.9 1.2a2 2 0 0 1 1.4 2.6l-1.6 4.2A3 3 0 0 1 14.5 21z",
+            fill: #ffffff, stroke: #9aa7b5 },
+        { id: "sticker3d-subscribe", label: "Subscribe Button",
+            commands: "M4 8h16a3 3 0 0 1 0 8H4a3 3 0 0 1 0-8z",
+            fill: #e01e2b, stroke: #ffffff },
+    ];
+
+    // Plain figures in the shelf's colours.
+    property <[ShapeCardData]> colors: [
+        { id: "color-heart-white", label: "Heart White",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #ffffff, stroke: #ffffff },
+        { id: "color-heart-black", label: "Heart Black",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #14181d, stroke: #14181d },
+        { id: "color-heart-lime", label: "Heart Lime",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #c6f432, stroke: #c6f432 },
+        { id: "color-heart-blue", label: "Heart Blue",
+            commands: "M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z",
+            fill: #155eef, stroke: #155eef },
+        { id: "color-star-red", label: "Star Red",
+            commands: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+            fill: #ff3b30, stroke: #ff3b30 },
+        { id: "color-star-yellow", label: "Star Yellow",
+            commands: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+            fill: #ffd400, stroke: #ffd400 },
+        { id: "color-star-pink", label: "Star Pink",
+            commands: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+            fill: #ff2ea6, stroke: #ff2ea6 },
+        { id: "color-star-lime", label: "Star Lime",
+            commands: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+            fill: #c6f432, stroke: #c6f432 },
+        { id: "color-circle-white", label: "Circle White",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: #ffffff, stroke: #ffffff },
+        { id: "color-circle-black", label: "Circle Black",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: #14181d, stroke: #14181d },
+        { id: "color-circle-red", label: "Circle Red",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: #ff3b30, stroke: #ff3b30 },
+        { id: "color-circle-blue", label: "Circle Blue",
+            commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            fill: #155eef, stroke: #155eef },
+    ];
+
+    property <[ShapeCardData]> showing: root.category == 1 ? root.shapes
+        : root.category == 2 ? root.badges
+        : root.category == 3 ? root.arrows
+        : root.category == 4 ? root.glow
+        : root.category == 5 ? root.stickers3d
+        : root.category == 6 ? root.colors
+        : root.shapes;
+
     property <length> gap: 8px;
     property <length> min-card: 88px;
     property <int> cols: Math.max(1,
@@ -1515,16 +1742,262 @@ export component ShapeGrid inherits Rectangle {
     property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
     // A square tile, then the name under it.
     property <length> card-h: root.card-w + 4px + 14px;
-    property <int> rows: Math.ceil(root.shapes.length / root.cols);
+    property <int> rows: Math.ceil(root.showing.length / root.cols);
 
     height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
 
-    for entry[index] in root.shapes: ShapeCard {
+    for entry[index] in root.showing: ShapeCard {
         x: Math.mod(index, root.cols) * (root.card-w + root.gap);
         y: Math.floor(index / root.cols) * (root.card-h + root.gap);
         width: root.card-w;
         height: root.card-h;
         shape: entry;
+
+        placed => { root.placed(entry.id, entry.label); }
+    }
+}
+
+// ── the templates page ───────────────────────────────────────────────────────
+
+/// One built-in composition the Templates page offers: its id, which
+/// Rust lays down at the playhead, the name under its card, the words
+/// its card draws, and the two colours its tile blends.
+struct TemplatePresetData {
+    id: string,
+    label: string,
+    sample: string,
+    from: color,
+    to: color,
+}
+
+// One composition, as a card: a gradient tile with its words on it,
+// the name underneath. The tile is a drawing of the idea, not a render
+// of the clips - what lands is editable titles and shapes.
+component TemplatePresetCard inherits Rectangle {
+    in property <TemplatePresetData> preset;
+
+    callback placed();
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.placed(); }
+
+        tile := Rectangle {
+            y: 0;
+            height: root.width * 9 / 16;
+            border-radius: Theme.r;
+            background: @linear-gradient(135deg, root.preset.from, root.preset.to);
+            border-width: 1px;
+            border-color: touch.has-hover ? Theme.line-strong : Theme.line;
+            clip: true;
+
+            Text {
+                x: 6px;
+                width: parent.width - 12px;
+                height: parent.height;
+                text: root.preset.sample;
+                color: #ffffff;
+                font-size: Math.max(10px, root.width * 0.13);
+                font-weight: 800;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+
+            Rectangle {
+                x: parent.width - self.width - 4px;
+                y: parent.height - self.height - 4px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.accent;
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.plus;
+                    size: 11px;
+                    tint: Theme.on-scrim;
+                }
+            }
+        }
+
+        Text {
+            x: 0;
+            y: tile.height + 4px;
+            width: root.width;
+            height: 14px;
+            text: root.preset.label;
+            color: Theme.fg-muted;
+            font-size: Theme.fs-sm;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// The built-in shelf: Gaskan Bro's own compositions. Their names are
+// the library's own and are not translated, as preset names are not.
+export component TemplatePresetGrid inherits Rectangle {
+    callback placed(id: string);
+
+    property <[TemplatePresetData]> presets: [
+        { id: "intro-title", label: "Intro Title", sample: "YOUR TITLE",
+            from: #155eef, to: #0b2a5b },
+        { id: "outro-thanks", label: "Outro", sample: "Thanks for watching",
+            from: #7c3aed, to: #2a0a5e },
+        { id: "countdown", label: "Countdown", sample: "3 · 2 · 1",
+            from: #14181d, to: #3a4356 },
+        { id: "subscribe", label: "Subscribe", sample: "SUBSCRIBE",
+            from: #d90429, to: #7a0218 },
+        { id: "lower-third-name", label: "Lower Third Name", sample: "Your Name",
+            from: #1d2733, to: #0c1118 },
+        { id: "chapter", label: "Chapter", sample: "CHAPTER 1",
+            from: #0f5132, to: #06281a },
+        { id: "quote", label: "Quote", sample: "\u{201c}Your quote\u{201d}",
+            from: #5b4a8a, to: #241a45 },
+        { id: "credits", label: "Credits", sample: "Directed by…",
+            from: #22262e, to: #0c0e12 },
+        { id: "promo-sale", label: "Promo Sale", sample: "SALE 50% OFF",
+            from: #ff8a00, to: #b34d00 },
+        { id: "breaking-news", label: "Breaking News", sample: "BREAKING NEWS",
+            from: #b3001b, to: #4d000c },
+        { id: "podcast", label: "Podcast", sample: "PODCAST",
+            from: #155eef, to: #7c3aed },
+        { id: "gaming-intro", label: "Gaming Intro", sample: "GAME ON",
+            from: #00c2ff, to: #ff2ea6 },
+        { id: "spectrum-ring", label: "Spectrum Ring", sample: "◎ GASKAN BRO",
+            from: #0a3a5e, to: #0a5e3a },
+        { id: "like", label: "Like", sample: "Like",
+            from: #155eef, to: #0b2a5b },
+        { id: "thank-you", label: "Thank You", sample: "Thank You",
+            from: #ff2ea6, to: #7a0a4a },
+    ];
+
+    property <length> gap: 8px;
+    property <length> min-card: 110px;
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: root.card-w * 9 / 16 + 4px + 14px;
+    property <int> rows: Math.ceil(root.presets.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.presets: TemplatePresetCard {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        preset: entry;
+
+        placed => { root.placed(entry.id); }
+    }
+}
+
+
+// The Stickers page's Subscribe shelf: generic Subscribe buttons in
+// colour variants, laid down as a pill, its words and sometimes a
+// small figure - all editable clips. No platform's mark.
+export component SubscribeGrid inherits Rectangle {
+    callback placed(id: string);
+
+    property <[TemplatePresetData]> presets: [
+        { id: "subscribe-red", label: "Subscribe Red", sample: "SUBSCRIBE",
+            from: #ff7a6b, to: #c1121f },
+        { id: "subscribe-pink", label: "Subscribe Pink", sample: "SUBSCRIBE",
+            from: #ff9ed6, to: #d6339e },
+        { id: "subscribe-blue", label: "Subscribe Blue", sample: "SUBSCRIBE",
+            from: #6bb8ff, to: #155eef },
+        { id: "subscribe-purple", label: "Subscribe Purple", sample: "SUBSCRIBE",
+            from: #c49eff, to: #6d28d9 },
+        { id: "subscribe-lime", label: "Subscribe Lime", sample: "SUBSCRIBE",
+            from: #b8f432, to: #4d9e00 },
+        { id: "subscribed", label: "Subscribed", sample: "✓ Subscribed",
+            from: #9aa7b5, to: #4b5563 },
+        { id: "subscribe-heart", label: "Subscribe + Heart", sample: "♥ SUBSCRIBE",
+            from: #ff7a6b, to: #c1121f },
+        { id: "subscribe-bell", label: "Subscribe + Bell", sample: "SUBSCRIBE",
+            from: #ff9ed6, to: #d6339e },
+        { id: "subscribe-thumb", label: "Subscribe + Thumb", sample: "SUBSCRIBE",
+            from: #6bb8ff, to: #155eef },
+        { id: "subscribe-cursor", label: "Subscribe + Cursor", sample: "☝ SUBSCRIBE",
+            from: #c49eff, to: #6d28d9 },
+    ];
+
+    property <length> gap: 8px;
+    property <length> min-card: 110px;
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: root.card-w * 9 / 16 + 4px + 14px;
+    property <int> rows: Math.ceil(root.presets.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.presets: TemplatePresetCard {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        preset: entry;
+
+        placed => { root.placed(entry.id); }
+    }
+}
+
+// The Stickers page's Animated shelf: moving stickers for music,
+// laid down as effect layers at the playhead. They bounce on a tempo
+// set in the inspector - no effect here reads the sound itself, and
+// the cards say so by their names: Beat, not Audio.
+export component AnimatedGrid inherits Rectangle {
+    callback placed(id: string, label: string);
+
+    property <[TemplatePresetData]> presets: [
+        { id: "gaskan.beat-ring", label: "Circular Spectrum", sample: "◉",
+            from: #7c3aed, to: #12b76a },
+        { id: "gaskan.beat-bars", label: "Beat Bars", sample: "▂▅▃▇▅▂▆",
+            from: #1d2733, to: #0c1118 },
+        { id: "gaskan.wave-line", label: "Wave Line", sample: "∿∿∿",
+            from: #1d2733, to: #0c1118 },
+        { id: "gaskan.waveform-thin", label: "Waveform Line", sample: "∿∿∿",
+            from: #14181d, to: #05070a },
+        { id: "gaskan.neon-city-bars", label: "Neon City Bars", sample: "▂▅▇▃▆▅",
+            from: #101a3a, to: #05070f },
+        { id: "gaskan.rainbow-bars", label: "Rainbow Bars", sample: "▂▅▃▇▅▂",
+            from: #2a0a3a, to: #0a1a2a },
+        { id: "gaskan.ring-blue-green", label: "Spectrum Ring", sample: "◎",
+            from: #0a3a5e, to: #0a5e3a },
+        { id: "gaskan.spiral-ring", label: "Spiral Ring", sample: "@",
+            from: #1a0a3a, to: #0a2a1a },
+        { id: "gaskan.music-staff", label: "Music Staff", sample: "♪ ♫ ♪",
+            from: #0a2a4a, to: #071426 },
+        { id: "gaskan.rainbow-flowers", label: "Rainbow Flowers", sample: "✿ ✿",
+            from: #3a0a4a, to: #0a3a1a },
+        { id: "gaskan.glow-runner", label: "Glow Runner", sample: "RUN",
+            from: #0a2a14, to: #04140a },
+        { id: "concat.beat-pulse", label: "Beat Pulse", sample: "✦",
+            from: #3a2a10, to: #171006 },
+        { id: "concat.beat-shake", label: "Beat Shake", sample: "≋",
+            from: #3a2a10, to: #171006 },
+    ];
+
+    property <length> gap: 8px;
+    property <length> min-card: 110px;
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: root.card-w * 9 / 16 + 4px + 14px;
+    property <int> rows: Math.ceil(root.presets.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.presets: TemplatePresetCard {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        preset: entry;
 
         placed => { root.placed(entry.id, entry.label); }
     }
@@ -1648,6 +2121,11 @@ export component MediaPane inherits Rectangle {
     in property <[string]> transition-groups;
     /// Text page: add a title at the playhead, in the look `preset` names.
     callback add-text(preset: string);
+    /// Text page: the sidebar picked a shelf, by category name; empty
+    /// is every Latin preset.
+    callback title-category(category: string);
+    /// Templates page: lay a built-in composition down at the playhead.
+    callback add-template(id: string);
     /// Stickers page: add the figure `shape` names at the playhead, as a
     /// clip called `label`.
     callback add-shape(shape: string, label: string);
@@ -1710,8 +2188,14 @@ export component MediaPane inherits Rectangle {
     property <bool> generated-open: true;
     property <bool> text-open: true;
     property <bool> captions-open: true;
-    /// The Text page's shelf: 0 = Styles, 1 = Languages.
+    /// The Text page's shelf: 0 = All Styles, 1..6 = the categories in
+    /// the sidebar's order, 7 = Languages.
     property <int> text-category;
+    /// The Stickers page's shelf: 0 = All, 1 = Shapes, 2 = Badges,
+    /// 3 = Arrows & Lines, 4 = Glow.
+    property <int> stickers-category;
+    /// The Templates page's shelf: 0 = Built-in, 1 = My Templates.
+    property <int> templates-category;
     property <bool> stickers-open: true;
     property <bool> transitions-open: true;
     property <bool> effects-open: true;
@@ -2098,18 +2582,79 @@ export component MediaPane inherits Rectangle {
                             open: root.text-open;
                             toggled => { root.text-open = !root.text-open; }
                         }
+                        // The shelves a preset files itself under; the
+                        // names are the library's own, as preset names
+                        // are, and are not translated. Rust narrows the
+                        // grid to the shelf picked.
                         if root.text-open: CategoryRow {
                             height: 24px;
-                            label: I18n.t("mediaPane.styles");
+                            label: "All Styles";
                             current: root.text-category == 0;
-                            clicked => { root.text-category = 0; }
+                            clicked => {
+                                root.text-category = 0;
+                                root.title-category("");
+                            }
                         }
-                        // Beside Styles: the looks for other writing.
+                        if root.text-open: CategoryRow {
+                            height: 24px;
+                            label: "Basic";
+                            current: root.text-category == 1;
+                            clicked => {
+                                root.text-category = 1;
+                                root.title-category("Basic");
+                            }
+                        }
+                        if root.text-open: CategoryRow {
+                            height: 24px;
+                            label: "Glow & Neon";
+                            current: root.text-category == 2;
+                            clicked => {
+                                root.text-category = 2;
+                                root.title-category("Glow & Neon");
+                            }
+                        }
+                        if root.text-open: CategoryRow {
+                            height: 24px;
+                            label: "Outline";
+                            current: root.text-category == 3;
+                            clicked => {
+                                root.text-category = 3;
+                                root.title-category("Outline");
+                            }
+                        }
+                        if root.text-open: CategoryRow {
+                            height: 24px;
+                            label: "Lower Third";
+                            current: root.text-category == 4;
+                            clicked => {
+                                root.text-category = 4;
+                                root.title-category("Lower Third");
+                            }
+                        }
+                        if root.text-open: CategoryRow {
+                            height: 24px;
+                            label: "Big & Bold";
+                            current: root.text-category == 5;
+                            clicked => {
+                                root.text-category = 5;
+                                root.title-category("Big & Bold");
+                            }
+                        }
+                        if root.text-open: CategoryRow {
+                            height: 24px;
+                            label: "Caption";
+                            current: root.text-category == 6;
+                            clicked => {
+                                root.text-category = 6;
+                                root.title-category("Caption");
+                            }
+                        }
+                        // Beside the shelves: the looks for other writing.
                         if root.text-open: CategoryRow {
                             height: 24px;
                             label: I18n.t("mediaPane.languages");
-                            current: root.text-category == 1;
-                            clicked => { root.text-category = 1; }
+                            current: root.text-category == 7;
+                            clicked => { root.text-category = 7; }
                         }
                     }
 
@@ -2132,9 +2677,9 @@ export component MediaPane inherits Rectangle {
                         }
                     }
 
-                    // Stickers: the one shelf there is, Shapes, so its row
-                    // is always the current one. Pictures and animated
-                    // stickers are shelves for another day.
+                    // Stickers: the plain figures and the styled ones.
+                    // Pictures and animated stickers are shelves for
+                    // another day.
                     if root.tab == 2: VerticalLayout {
                         spacing: 1px;
                         CategoryHeading {
@@ -2145,12 +2690,100 @@ export component MediaPane inherits Rectangle {
                         }
                         if root.stickers-open: CategoryRow {
                             height: 24px;
+                            label: I18n.t("common.all");
+                            current: root.stickers-category == 0;
+                            clicked => { root.stickers-category = 0; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
                             label: I18n.t("mediaPane.shapes");
-                            current: true;
+                            current: root.stickers-category == 1;
+                            clicked => { root.stickers-category = 1; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "Badges";
+                            current: root.stickers-category == 2;
+                            clicked => { root.stickers-category = 2; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "Arrows & Lines";
+                            current: root.stickers-category == 3;
+                            clicked => { root.stickers-category = 3; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "Glow";
+                            current: root.stickers-category == 4;
+                            clicked => { root.stickers-category = 4; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "3D Stickers";
+                            current: root.stickers-category == 5;
+                            clicked => { root.stickers-category = 5; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "Colors";
+                            current: root.stickers-category == 6;
+                            clicked => { root.stickers-category = 6; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "Animated";
+                            current: root.stickers-category == 7;
+                            clicked => { root.stickers-category = 7; }
+                        }
+                        if root.stickers-open: CategoryRow {
+                            height: 24px;
+                            label: "Subscribe";
+                            current: root.stickers-category == 8;
+                            clicked => { root.stickers-category = 8; }
                         }
                     }
 
-                    if root.tab == 3: VerticalLayout {
+                    if root.tab == 2 && root.stickers-category == 7: VerticalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+
+                    Text {
+                        text: "Moving stickers for music: click to add at the playhead, then set the tempo (BPM) and colour in the inspector. They follow the tempo you set, not the sound itself.";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-prose;
+                        wrap: word-wrap;
+                    }
+                    AnimatedGrid {
+                        placed(id, label) => { root.apply-filter(id, label); }
+                    }
+                    Text {
+                        text: "Subscribe";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    SubscribeGrid {
+                        placed(id) => { root.add-template(id); }
+                    }
+                }
+
+                if root.tab == 2 && root.stickers-category == 8: VerticalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+
+                    Text {
+                        text: "Subscribe buttons in colour variants: click to add at the playhead. The button and its words stay editable.";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-prose;
+                        wrap: word-wrap;
+                    }
+                    SubscribeGrid {
+                        placed(id) => { root.add-template(id); }
+                    }
+                }
+
+                if root.tab == 3: VerticalLayout {
                         spacing: 1px;
                         CategoryHeading {
                             height: 26px;
@@ -2302,8 +2935,15 @@ export component MediaPane inherits Rectangle {
                         }
                         if root.templates-open: CategoryRow {
                             height: 24px;
+                            label: "Built-in";
+                            current: root.templates-category == 0;
+                            clicked => { root.templates-category = 0; }
+                        }
+                        if root.templates-open: CategoryRow {
+                            height: 24px;
                             label: I18n.t("mediaPane.myTemplates");
-                            current: true;
+                            current: root.templates-category == 1;
+                            clicked => { root.templates-category = 1; }
                         }
                     }
                 }
@@ -2535,18 +3175,94 @@ export component MediaPane inherits Rectangle {
 
                     PresetGrid {
                         horizontal-stretch: 1;
-                        items: root.text-category == 1 ? root.language-presets : root.presets;
+                        items: root.text-category == 7 ? root.language-presets : root.presets;
                         applied(id) => { root.add-text(id); }
                     }
                 }
 
                 // The figures. Each card is one shape, placed at the
                 // playhead on a click or dragged onto a lane.
-                if root.tab == 2: HorizontalLayout {
+                if root.tab == 2 && root.stickers-category == 0: VerticalLayout {
+                    padding: 8px;
+                    spacing: 12px;
+
+                    Text {
+                        text: I18n.t("mediaPane.shapes");
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    ShapeGrid {
+                        category: 1;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "Badges";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    ShapeGrid {
+                        category: 2;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "Arrows & Lines";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    ShapeGrid {
+                        category: 3;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "Glow";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    ShapeGrid {
+                        category: 4;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "3D Stickers";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    ShapeGrid {
+                        category: 5;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "Colors";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    ShapeGrid {
+                        category: 6;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "Animated";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    AnimatedGrid {
+                        placed(id, label) => { root.apply-filter(id, label); }
+                    }
+                }
+
+                if root.tab == 2 && root.stickers-category > 0 && root.stickers-category < 7: HorizontalLayout {
                     padding: 8px;
 
                     ShapeGrid {
                         horizontal-stretch: 1;
+                        category: root.stickers-category;
                         placed(shape, label) => { root.add-shape(shape, label); }
                     }
                 }
@@ -2697,8 +3413,26 @@ export component MediaPane inherits Rectangle {
                     text: I18n.t("mediaPane.noLutsYet");
                 }
 
-                // Templates: save a project or start a new one from a saved template.
-                if root.tab == 6: HorizontalLayout {
+                // Templates, built-in shelf: a click lays the
+                // composition down at the playhead as editable clips.
+                if root.tab == 6 && root.templates-category == 0: VerticalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+
+                    Text {
+                        text: "Click a template to add it at the playhead. Every part stays editable.";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-prose;
+                        wrap: word-wrap;
+                    }
+                    TemplatePresetGrid {
+                        placed(id) => { root.add-template(id); }
+                    }
+                }
+
+                // Templates, the user's own: save a project or start a
+                // new one from a saved template.
+                if root.tab == 6 && root.templates-category == 1: HorizontalLayout {
                     padding: 8px;
 
                     ImportButton {
@@ -2708,7 +3442,7 @@ export component MediaPane inherits Rectangle {
                     }
                 }
 
-                if root.tab == 6 && root.templates.length > 0: VerticalLayout {
+                if root.tab == 6 && root.templates-category == 1 && root.templates.length > 0: VerticalLayout {
                     padding-left: 8px;
                     padding-right: 8px;
                     spacing: 8px;
@@ -2767,7 +3501,7 @@ export component MediaPane inherits Rectangle {
                     }
                 }
 
-                if root.tab == 6 && root.templates.length == 0: Empty {
+                if root.tab == 6 && root.templates-category == 1 && root.templates.length == 0: Empty {
                     glyph: Glyph.slot;
                     text: I18n.t("mediaPane.noTemplatesYetMark");
                 }

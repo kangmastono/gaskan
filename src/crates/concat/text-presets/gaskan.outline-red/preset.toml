@@ -1,0 +1,15 @@
+id = "gaskan.outline-red"
+name = "Outline Red"
+language = "Latin"
+category = "Outline"
+order = 46
+
+[style]
+content = "Outline"
+fontFamily = "Anton"
+fontWeight = 400
+fontSize = 0.11
+color = "#ff3b30"
+strokeWidth = 0.012
+strokeColor = "#ffffff"
+shadow = true

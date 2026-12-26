@@ -92,6 +92,15 @@ export component ShapePanel inherits VerticalLayout {
                         I18n.t("mediaPane.shapeTrapezoid"),
                         I18n.t("mediaPane.shapeLine"),
                         I18n.t("mediaPane.shapeArrow"),
+                        "Bolt",
+                        "Crown",
+                        "Diamond",
+                        "Bell",
+                        "Flame",
+                        "Note",
+                        "Check",
+                        "Thumb",
+                        "Hand",
                     ];
                     current: root.kind;
                     changed(index) => { root.put(ClipField.shape-kind, index); }

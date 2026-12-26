@@ -1,0 +1,16 @@
+id = "gaskan.lower-third-dark"
+name = "Lower Third Dark"
+language = "Latin"
+category = "Lower Third"
+order = 47
+offsetY = 0.32
+
+[style]
+content = "Name — Title"
+fontFamily = "Inter"
+fontWeight = 700
+fontSize = 0.05
+color = "#ffffff"
+background = "#14181d"
+align = "left"
+shadow = false

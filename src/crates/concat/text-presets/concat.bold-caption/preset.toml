@@ -1,6 +1,7 @@
 id = "concat.bold-caption"
 name = "Bold caption"
 language = "Latin"
+category = "Caption"
 order = 2
 offsetY = 0.3
 
