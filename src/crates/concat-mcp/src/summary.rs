@@ -143,6 +143,15 @@ fn shape_name(kind: &ShapeKind) -> &'static str {
         ShapeKind::Polygon => "polygon",
         ShapeKind::Star => "star",
         ShapeKind::Heart => "heart",
+        ShapeKind::Bolt => "bolt",
+        ShapeKind::Crown => "crown",
+        ShapeKind::Diamond => "diamond",
+        ShapeKind::Bell => "bell",
+        ShapeKind::Flame => "flame",
+        ShapeKind::Note => "note",
+        ShapeKind::Check => "check",
+        ShapeKind::Thumb => "thumb",
+        ShapeKind::Hand => "hand",
         ShapeKind::Unknown(_) => "unknown",
     }
 }
