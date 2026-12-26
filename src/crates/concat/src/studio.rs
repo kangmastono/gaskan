@@ -89,7 +89,7 @@ mod speech;
 #[cfg(test)]
 mod speed_curve_tests;
 mod stage;
-#[path = "templates.rs"]
+#[path = "studio/templates.rs"]
 mod builtin_templates;
 mod text;
 mod toast;
