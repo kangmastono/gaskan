@@ -134,7 +134,7 @@ export component SegmentedControl inherits Rectangle {
             color: root.disabled[index] ? Theme.fg-dim
                 : index == root.current ? (root.tabs ? Theme.fg : Theme.accent)
                 : segment.has-hover ? Theme.fg : Theme.fg-muted;
-            font-size: Theme.fs;
+            font-size: root.tabs ? Theme.fs-sm : Theme.fs;
             horizontal-alignment: center;
             vertical-alignment: center;
             overflow: elide;

@@ -2405,6 +2405,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_export_hdr_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Export(ExportMsg::HdrChanged(on)));
     }));
+    app.on_export_looping_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::Export(ExportMsg::LoopingChanged(on)));
+    }));
     app.on_export_ten_bit_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Export(ExportMsg::TenBitChanged(on)));
     }));

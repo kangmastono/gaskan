@@ -51,6 +51,8 @@ pub enum ExportMsg {
     RateChanged(i32),
     CodecChanged(i32),
     TenBitChanged(bool),
+    /// Loop the video/image to the end of the audio (Gaskan Bro).
+    LoopingChanged(bool),
     /// For an HDR timeline: written HDR (true), or tone-mapped to SDR.
     HdrChanged(bool),
     /// The target bitrate field, in Mbps: the bitrate becomes a custom one.
@@ -91,6 +93,8 @@ pub struct ExportPane {
     /// Index into `VideoCodec::ALL`.
     pub codec: usize,
     pub ten_bit: bool,
+    /// Repeat the picture until the audio ends, on the export copy only.
+    pub looping: bool,
     /// An HDR timeline written tone-mapped to SDR rather than as it is.
     pub sdr: bool,
     /// The typed bitrate in kbps, the one written when `custom`.
@@ -116,6 +120,7 @@ impl Default for ExportPane {
             custom: false,
             codec: 0,
             ten_bit: false,
+            looping: false,
             sdr: false,
             bitrate: 8000,
             phase: ExportPhase::Idle,
@@ -161,6 +166,7 @@ impl ExportPane {
                 }
             }
             ExportMsg::TenBitChanged(on) => self.ten_bit = on,
+            ExportMsg::LoopingChanged(on) => self.looping = on,
             ExportMsg::HdrChanged(on) => self.sdr = !on,
             ExportMsg::BitrateChanged(mbps) => {
                 if mbps.is_finite() {
@@ -373,7 +379,18 @@ impl ExportPane {
     /// keeps to, so this is what is written, give or take.
     pub fn size_bytes(&self, studio: &Studio) -> f32 {
         let video = self.target_kbps(studio) as f32 * 1000.0;
-        (video + AUDIO_BPS) * studio.duration().max(1.0) / 8.0
+        (video + AUDIO_BPS) * self.effective_duration(studio).max(1.0) / 8.0
+    }
+
+    /// How long the exported file runs: the timeline's length, or the
+    /// audio's end when looping stretches the picture to meet it.
+    pub fn effective_duration(&self, studio: &Studio) -> f32 {
+        if self.looping
+            && let Some(plan) = loop_plan(studio.doc())
+        {
+            return doc_view::secs(plan.audio_end) as f32;
+        }
+        studio.duration()
     }
 
     /// The codec a sheet opens on follows the canvas (#456): a timeline
@@ -513,6 +530,13 @@ impl ExportPane {
         // are seconds of painting on a phone, and Android closes an app
         // whose window does not answer a touch for five.
         let project = session.document();
+        // Looping works on this export copy alone; the project itself
+        // is never touched.
+        let project = if self.looping {
+            looped_document(&project).unwrap_or(project)
+        } else {
+            project
+        };
         let project_dir = std::path::PathBuf::from(session.path());
         let (width, height) = self.size(studio);
         let (num, den) = self.rate(studio);
@@ -648,7 +672,7 @@ impl ExportPane {
             .into(),
             format: format!("{width} × {height} · {rate:.2} fps").into(),
             duration: {
-                let whole = studio.duration().max(0.0) as i32;
+                let whole = self.effective_duration(studio).max(0.0) as i32;
                 format!("{}:{:02}", whole / 60, whole % 60).into()
             },
             contents: if titles > 0 {
@@ -695,6 +719,19 @@ impl ExportPane {
             keeps_alpha: self.codec(studio).keeps_alpha(),
             rate_controlled: self.codec(studio).rate_controlled(),
             ten_bit: self.ten_bit,
+            looping: self.looping,
+            loop_note: if !self.looping {
+                SharedString::new()
+            } else if let Some(plan) = loop_plan(studio.doc()) {
+                let whole = doc_view::secs(plan.audio_end).max(0.0) as i32;
+                tf(
+                    "export.loopingNote",
+                    &[&format!("{}:{:02}", whole / 60, whole % 60)],
+                )
+                .into()
+            } else {
+                t("export.loopingNoAudio").into()
+            },
             hdr_timeline: is_hdr(&frame.color),
             hdr: self.hdr(studio),
             deep_available: concat_media::VideoCodec::ALL
@@ -752,6 +789,111 @@ impl ExportPane {
             empty: clips == 0,
         }
     }
+}
+
+/// Where looping would stretch the picture to: the end of the audio
+/// playlist, and the span of picture that repeats to fill it.
+struct LoopPlan {
+    audio_end: concat_doc::Tick,
+    visual_start: concat_doc::Tick,
+    visual_end: concat_doc::Tick,
+}
+
+/// Whether an item is sound alone: a recording, a video's detached
+/// sound, or a sound layer. These are the playlist looping follows.
+fn is_audio_only(doc: &concat_doc::model::Model, item: &concat_doc::model::Item) -> bool {
+    use concat_doc::model::{Content, MediaKind, Take};
+    match &item.content {
+        Content::SoundLayer => true,
+        Content::Media(cut) => {
+            cut.take == Take::Sound
+                || doc_view::media(doc, cut.media)
+                    .is_some_and(|media| media.kind == MediaKind::Audio)
+        }
+        _ => false,
+    }
+}
+
+/// Whether an item is picture that looping repeats: video, image, a
+/// nested sequence, titles, shapes, layers and transitions - but not
+/// captions, which belong to the words they were heard in, and not
+/// sound alone.
+fn is_visual(doc: &concat_doc::model::Model, item: &concat_doc::model::Item) -> bool {
+    use concat_doc::model::Content;
+    if is_audio_only(doc, item) {
+        return false;
+    }
+    if doc_view::lane(doc, item.lane).is_some_and(|lane| lane.captions.is_some()) {
+        return false;
+    }
+    !matches!(item.content, Content::Unknown { .. })
+}
+
+/// The loop this timeline asks for, if any: audio that outlasts the
+/// picture. None when there is no audio playlist, no picture, or the
+/// picture already covers the audio.
+fn loop_plan(doc: &concat_doc::model::Model) -> Option<LoopPlan> {
+    let items = doc_view::items(doc);
+    let audio_end = items
+        .iter()
+        .filter(|(_, item)| is_audio_only(doc, item))
+        .map(|(_, item)| doc_view::end(item))
+        .max()?;
+    let visual: Vec<_> = items
+        .iter()
+        .filter(|(_, item)| is_visual(doc, item))
+        .collect();
+    let visual_start = visual.iter().map(|(_, item)| item.start).min()?;
+    let visual_end = visual.iter().map(|(_, item)| doc_view::end(item)).max()?;
+    if visual_end >= audio_end || visual_end <= visual_start {
+        return None;
+    }
+    Some(LoopPlan {
+        audio_end,
+        visual_start,
+        visual_end,
+    })
+}
+
+/// A copy of the document with the picture repeated until the audio
+/// ends, for one export. The copies are muted - the playlist is the
+/// sound - and the last lap is trimmed where the audio stops. None
+/// when looping would change nothing, or the copy cannot be made.
+fn looped_document(
+    project: &concat_doc::Document<concat_doc::model::Model>,
+) -> Option<concat_doc::Document<concat_doc::model::Model>> {
+    let plan = loop_plan(project.tables())?;
+    let period = plan.visual_end - plan.visual_start;
+    if period.get() <= 0 {
+        return None;
+    }
+    let visual: Vec<concat_doc::model::Item> = doc_view::items(project.tables())
+        .into_iter()
+        .filter(|(_, item)| is_visual(project.tables(), item))
+        .map(|(_, item)| item.clone())
+        .collect();
+    let mut draft = project.begin("Loop picture for export", concat_doc::Origin(0));
+    let mut shift = period;
+    while plan.visual_start + shift < plan.audio_end {
+        for item in &visual {
+            let start = item.start + shift;
+            if start >= plan.audio_end {
+                continue;
+            }
+            let mut copy = item.with_new_ids(&mut draft).ok()?;
+            copy.start = start;
+            let room = plan.audio_end - start;
+            if copy.len.dur() > room {
+                copy.len = room.to_len()?;
+            }
+            copy.sound.muted = true;
+            copy.link = None;
+            let id = draft.mint().ok()?;
+            draft.tables_mut().items.insert(id, copy).ok()?;
+        }
+        shift = shift.checked_add(period)?;
+    }
+    draft.commit().ok().map(|commit| commit.into_document())
 }
 
 /// Whether `codec` can be written here, as far as is known without
