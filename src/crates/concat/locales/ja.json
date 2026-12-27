@@ -957,6 +957,7 @@
   "start.droppedFiles": "ドロップした {0} 個のファイルは、プロジェクトの作成時に追加されます。",
   "start.droppedOneFile": "ドロップしたファイルは、プロジェクトの作成時に追加されます。",
   "start.folderMissing": "{0} はもうありません。ドライブが外されたか、フォルダーが移動または削除された可能性があります。",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "フォルダーが見つかりません",
   "start.importCapcut": "CapCut から読み込む",
   "start.keyboardShortcuts": "キーボードショートカット",

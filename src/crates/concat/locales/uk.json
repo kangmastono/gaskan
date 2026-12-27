@@ -957,6 +957,7 @@
   "start.droppedFiles": "Перетягнуті файли ({0}) потраплять у цей проєкт після його створення.",
   "start.droppedOneFile": "Перетягнутий файл потрапить у цей проєкт після його створення.",
   "start.folderMissing": "{0} більше немає: можливо, диск від’єднано, або папку переміщено чи видалено.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Папку не знайдено",
   "start.importCapcut": "Імпорт із CapCut",
   "start.keyboardShortcuts": "Гарячі клавіші",

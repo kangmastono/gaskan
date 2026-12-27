@@ -957,6 +957,7 @@
   "start.droppedFiles": "{0} behúzott fájl kerül ebbe a projektbe, amikor elkészül.",
   "start.droppedOneFile": "A behúzott fájl ebbe a projektbe kerül, amikor elkészül.",
   "start.folderMissing": "{0} már nincs ott: lehet, hogy a meghajtója nincs csatlakoztatva, vagy a mappát áthelyezték vagy törölték.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "A mappa nem található",
   "start.importCapcut": "Importálás CapCutból",
   "start.keyboardShortcuts": "Billentyűparancsok",

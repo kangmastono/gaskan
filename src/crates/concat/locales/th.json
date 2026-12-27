@@ -957,6 +957,7 @@
   "start.droppedFiles": "ไฟล์ที่วางไว้ {0} ไฟล์จะถูกเพิ่มในโปรเจกต์นี้เมื่อสร้างเสร็จ",
   "start.droppedOneFile": "ไฟล์ที่วางไว้จะถูกเพิ่มในโปรเจกต์นี้เมื่อสร้างเสร็จ",
   "start.folderMissing": "{0} ไม่อยู่ที่นั่นแล้ว: ไดรฟ์อาจถูกถอดออก หรือโฟลเดอร์ถูกย้ายหรือลบไปแล้ว",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "ไม่พบโฟลเดอร์",
   "start.importCapcut": "นำเข้าจาก CapCut",
   "start.keyboardShortcuts": "แป้นพิมพ์ลัด",

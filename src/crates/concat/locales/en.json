@@ -957,6 +957,7 @@
   "start.droppedFiles": "{0} dropped files go into this project when it is made.",
   "start.droppedOneFile": "The dropped file goes into this project when it is made.",
   "start.folderMissing": "{0} is not there any more: its drive may be unplugged, or the folder was moved or deleted.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Folder not found",
   "start.importCapcut": "Import from CapCut",
   "start.keyboardShortcuts": "Keyboard shortcuts",

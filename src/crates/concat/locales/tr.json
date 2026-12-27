@@ -957,6 +957,7 @@
   "start.droppedFiles": "Bırakılan {0} dosya, proje oluşturulduğunda bu projeye eklenir.",
   "start.droppedOneFile": "Bırakılan dosya, proje oluşturulduğunda bu projeye eklenir.",
   "start.folderMissing": "{0} artık orada değil: sürücüsü çıkarılmış olabilir ya da klasör taşınmış veya silinmiş.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Klasör bulunamadı",
   "start.importCapcut": "CapCut'tan içe aktar",
   "start.keyboardShortcuts": "Klavye kısayolları",

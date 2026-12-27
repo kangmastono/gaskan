@@ -957,6 +957,7 @@
   "start.droppedFiles": "ছেড়ে দেওয়া {0}টি ফাইল প্রকল্প তৈরি হলে এতে যুক্ত হবে।",
   "start.droppedOneFile": "ছেড়ে দেওয়া ফাইলটি প্রকল্প তৈরি হলে এতে যুক্ত হবে।",
   "start.folderMissing": "{0} আর সেখানে নেই: হয়তো এর ড্রাইভ খুলে ফেলা হয়েছে, অথবা ফোল্ডারটি সরানো বা মুছে ফেলা হয়েছে।",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "ফোল্ডার পাওয়া যায়নি",
   "start.importCapcut": "CapCut থেকে ইমপোর্ট",
   "start.keyboardShortcuts": "কিবোর্ড শর্টকাট",

@@ -957,6 +957,7 @@
   "start.droppedFiles": "拖放的 {0} 个文件将在项目创建时加入其中。",
   "start.droppedOneFile": "拖放的文件将在项目创建时加入其中。",
   "start.folderMissing": "{0} 已不在原处：所在驱动器可能已拔出，或文件夹已被移动或删除。",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "找不到文件夹",
   "start.importCapcut": "从 CapCut 导入",
   "start.keyboardShortcuts": "键盘快捷键",

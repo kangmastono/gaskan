@@ -957,6 +957,7 @@
   "start.droppedFiles": "{0} buraxılmış fayl layihə yaradılanda ona daxil edilir.",
   "start.droppedOneFile": "Buraxılmış fayl layihə yaradılanda ona daxil edilir.",
   "start.folderMissing": "{0} artıq orada deyil: diski çıxarılmış ola bilər, ya da qovluq köçürülüb və ya silinib.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Qovluq tapılmadı",
   "start.importCapcut": "CapCut-dan idxal et",
   "start.keyboardShortcuts": "Klaviatura qısayolları",

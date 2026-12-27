@@ -957,6 +957,7 @@
   "start.droppedFiles": "छोड़ी गई {0} फ़ाइलें प्रोजेक्ट बनने पर उसमें जुड़ जाएंगी।",
   "start.droppedOneFile": "छोड़ी गई फ़ाइल प्रोजेक्ट बनने पर उसमें जुड़ जाएगी।",
   "start.folderMissing": "{0} अब वहां नहीं है: शायद उसकी ड्राइव निकाल दी गई है, या फ़ोल्डर को कहीं और ले जाया गया या मिटा दिया गया है।",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "फ़ोल्डर नहीं मिला",
   "start.importCapcut": "CapCut से इम्पोर्ट करें",
   "start.keyboardShortcuts": "कीबोर्ड शॉर्टकट",

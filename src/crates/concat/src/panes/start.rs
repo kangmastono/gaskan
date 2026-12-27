@@ -198,24 +198,33 @@ fn untitled() -> String {
 /// Whether `name` is one this sheet made up rather than one somebody
 /// typed: "Untitled project", or that with a number after it.
 fn is_untitled(name: &str) -> bool {
-    let untitled = untitled();
     let name = name.trim();
-    name.is_empty()
-        || name == untitled.as_str()
-        || name
-            .strip_prefix(untitled.as_str())
-            .and_then(|rest| rest.strip_prefix(' '))
-            .is_some_and(|number| number.parse::<u32>().is_ok_and(|n| n >= 2))
+    if name.is_empty() {
+        return true;
+    }
+    // The pane may have been made before the interface language was
+    // applied, so the English made-up name counts too - otherwise it is
+    // kept as if typed and refused as "already exists" (Kang's bug:
+    // UI in Indonesian, folder "Untitled project" already there).
+    [untitled(), "Untitled project".to_owned()]
+        .iter()
+        .any(|untitled| {
+            name == untitled.as_str()
+                || name
+                    .strip_prefix(untitled.as_str())
+                    .and_then(|rest| rest.strip_prefix(' '))
+                    .is_some_and(|number| number.parse::<u32>().is_ok_and(|n| n >= 1))
+        })
 }
 
-/// The first of "Untitled project", "Untitled project 2", ... whose folder
+/// The first of "Untitled project", "Untitled project 1", ... whose folder
 /// is not `taken`. A second new project in the same place used to be
 /// refused as "already exists" until it was renamed by hand.
 /// https://github.com/jub0t/Concat/issues/151
 fn first_free_untitled(taken: impl Fn(&str) -> bool) -> String {
     let untitled = untitled();
     std::iter::once(untitled.clone())
-        .chain((2..).map(|n| format!("{untitled} {n}")))
+        .chain((1..).map(|n| format!("{untitled} {n}")))
         .find(|name| !taken(&projects::folder_name(name)))
         .expect("the numbers do not run out")
 }
@@ -418,7 +427,10 @@ impl StartPane {
     /// kept in `error`, where callers that check it still find it.
     fn create(&mut self, studio: &mut Studio) {
         let name = self.name.trim().to_owned();
-        let name = if name.is_empty() {
+        // A made-up name is re-checked here, not only when composing:
+        // every direct-entry path (card, tiles, dropped media) lands in
+        // this function, and the folder may have appeared since.
+        let name = if is_untitled(&name) {
             self.free_untitled()
         } else {
             name
@@ -452,6 +464,12 @@ impl StartPane {
                 }
             }
             Err(error) => {
+                // The host's refusal is English; say it in the
+                // interface's language when that is what happened.
+                let error = match error.strip_prefix("a GASKAN project already exists at ") {
+                    Some(path) => tf("start.projectAlreadyExists", &[path]),
+                    None => error,
+                };
                 studio.notify(&error, true);
                 self.error = error;
             }
@@ -635,12 +653,12 @@ mod tests {
         // reads it: another test may choose a language at any moment.
         let _english = crate::i18n::language_lock();
         assert_eq!(first_free_untitled(|_| false), "Untitled project");
-        let taken = ["Untitled project", "Untitled project 2"];
+        let taken = ["Untitled project", "Untitled project 1"];
         assert_eq!(
             first_free_untitled(|folder| taken.contains(&folder)),
-            "Untitled project 3"
+            "Untitled project 2"
         );
-        let taken = ["Untitled project 2"];
+        let taken = ["Untitled project 1"];
         assert_eq!(
             first_free_untitled(|folder| taken.contains(&folder)),
             "Untitled project"
@@ -714,6 +732,7 @@ mod tests {
             "",
             "  ",
             "Untitled project",
+            "Untitled project 1",
             "Untitled project 2",
             "Untitled project 41",
         ] {
@@ -721,7 +740,6 @@ mod tests {
         }
         for name in [
             "My film",
-            "Untitled project 1",
             "Untitled project two",
             "Untitled projects",
             "Untitled project 2 final",
@@ -741,7 +759,7 @@ mod tests {
             location: root.to_string_lossy().into_owned(),
             ..StartPane::default()
         };
-        assert_eq!(pane.free_untitled(), "Untitled project 2");
+        assert_eq!(pane.free_untitled(), "Untitled project 1");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

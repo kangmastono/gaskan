@@ -957,6 +957,7 @@
   "start.droppedFiles": "I {0} file rilasciati finiranno in questo progetto quando verrà creato.",
   "start.droppedOneFile": "Il file rilasciato finirà in questo progetto quando verrà creato.",
   "start.folderMissing": "{0} non c'è più: forse l'unità è scollegata, oppure la cartella è stata spostata o eliminata.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Cartella non trovata",
   "start.importCapcut": "Importa da CapCut",
   "start.keyboardShortcuts": "Scorciatoie da tastiera",

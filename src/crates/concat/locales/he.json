@@ -957,6 +957,7 @@
   "start.droppedFiles": "{0} הקבצים שנגררו ייכנסו לפרויקט הזה כשייווצר.",
   "start.droppedOneFile": "הקובץ שנגרר ייכנס לפרויקט הזה כשייווצר.",
   "start.folderMissing": "{0} כבר לא שם: ייתכן שהכונן מנותק, או שהתיקייה הועברה או נמחקה.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "התיקייה לא נמצאה",
   "start.importCapcut": "ייבוא מ-CapCut",
   "start.keyboardShortcuts": "קיצורי מקשים",

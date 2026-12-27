@@ -957,6 +957,7 @@
   "start.droppedFiles": "놓은 파일 {0}개는 프로젝트를 만들 때 추가됩니다.",
   "start.droppedOneFile": "놓은 파일은 프로젝트를 만들 때 추가됩니다.",
   "start.folderMissing": "{0}이(가) 더 이상 없습니다. 드라이브가 분리되었거나 폴더가 이동 또는 삭제되었을 수 있습니다.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "폴더를 찾을 수 없음",
   "start.importCapcut": "CapCut에서 가져오기",
   "start.keyboardShortcuts": "키보드 단축키",

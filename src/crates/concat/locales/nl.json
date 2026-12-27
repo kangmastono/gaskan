@@ -957,6 +957,7 @@
   "start.droppedFiles": "{0} neergezette bestanden gaan in dit project zodra het is gemaakt.",
   "start.droppedOneFile": "Het neergezette bestand gaat in dit project zodra het is gemaakt.",
   "start.folderMissing": "{0} is er niet meer: de schijf is misschien losgekoppeld, of de map is verplaatst of verwijderd.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Map niet gevonden",
   "start.importCapcut": "Importeren uit CapCut",
   "start.keyboardShortcuts": "Sneltoetsen",

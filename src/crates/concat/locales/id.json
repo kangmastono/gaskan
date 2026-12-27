@@ -957,6 +957,7 @@
   "start.droppedFiles": "{0} file yang dilepas akan masuk ke proyek ini saat dibuat.",
   "start.droppedOneFile": "File yang dilepas akan masuk ke proyek ini saat dibuat.",
   "start.folderMissing": "{0} sudah tidak ada: drive-nya mungkin dicabut, atau folder telah dipindahkan atau dihapus.",
+  "start.projectAlreadyExists": "Project GASKAN sudah ada di {0}",
   "start.folderNotFound": "Folder tidak ditemukan",
   "start.importCapcut": "Impor dari CapCut",
   "start.keyboardShortcuts": "Pintasan keyboard",

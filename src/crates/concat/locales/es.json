@@ -957,6 +957,7 @@
   "start.droppedFiles": "Los {0} archivos soltados se añadirán a este proyecto cuando se cree.",
   "start.droppedOneFile": "El archivo soltado se añadirá a este proyecto cuando se cree.",
   "start.folderMissing": "{0} ya no está: puede que su unidad esté desconectada, o que la carpeta se haya movido o eliminado.",
+  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
   "start.folderNotFound": "Carpeta no encontrada",
   "start.importCapcut": "Importar de CapCut",
   "start.keyboardShortcuts": "Atajos de teclado",
