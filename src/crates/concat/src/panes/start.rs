@@ -467,7 +467,7 @@ impl StartPane {
                 // The host's refusal is English; say it in the
                 // interface's language when that is what happened.
                 let error = match error.strip_prefix("a GASKAN project already exists at ") {
-                    Some(path) => tf("start.projectAlreadyExists", &[path]),
+                    Some(path) => tf("start.projectAlreadyExists", &[&path]),
                     None => error,
                 };
                 studio.notify(&error, true);
