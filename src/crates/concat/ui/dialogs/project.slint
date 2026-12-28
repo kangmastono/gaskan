@@ -86,7 +86,7 @@ export component ProjectDialog inherits Modal {
             // a second cut keeps its own frame whatever is picked here.
             title: I18n.t1("project.output", root.data.timeline);
 
-            // The same eight frames the monitor's picker offers, in the same
+            // The same twelve frames the monitor's picker offers, in the same
             // order, so the two controls can never disagree about what a
             // row means; then Custom, for any frame at all.
             DialogRow {
@@ -95,15 +95,16 @@ export component ProjectDialog inherits Modal {
                     current: root.data.size;
                     options: ["1920 × 1080", "3840 × 2160", "1080 × 1920", "1080 × 1080",
                         "1080 × 1350", "1080 × 1440", "1440 × 1080", "2560 × 1080",
+                        "2538 × 1080", "2160 × 1080", "1998 × 1080", "1080 × 2340",
                         I18n.t("common.custom")];
-                    details: ["16:9", "16:9 4K", "9:16", "1:1", "4:5", "3:4", "4:3", "21:9", ""];
+                    details: ["16:9", "16:9 4K", "9:16", "1:1", "4:5", "3:4", "4:3", "21:9", "2.35:1", "2:1", "1.85:1", "5.8 inci", ""];
                     changed(index) => { root.size-changed(index); }
                 }
             }
 
             // Each side even and within 16 to 8192: Rust rounds what is
             // typed to the nearest frame the project can hold.
-            if root.data.size == 8: DialogRow {
+            if root.data.size == 12: DialogRow {
                 HorizontalLayout {
                     spacing: 8px;
 

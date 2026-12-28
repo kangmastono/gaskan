@@ -3,7 +3,7 @@
 
 // Gerakan Loop: gerakan berulang (loop) di dalam area mask.
 //
-// Mask dibentuk dari 6 bentuk (m0..m5): kind 0 = mati, 1 = elips
+// Mask dibentuk dari 24 bentuk (m0..m23): kind 0 = mati, 1 = elips
 // tambah, 2 = kotak tambah, 3 = elips kurangi, 4 = kotak kurangi.
 // Bentuk "tambah" digabung (union), lalu bentuk "kurangi" dipotong.
 // Bila tidak ada bentuk tambah sama sekali, mask adalah seluruh layar
@@ -36,6 +36,24 @@ struct Params {
     m3_kind: f32, m3_x: f32, m3_y: f32, m3_w: f32, m3_h: f32,
     m4_kind: f32, m4_x: f32, m4_y: f32, m4_w: f32, m4_h: f32,
     m5_kind: f32, m5_x: f32, m5_y: f32, m5_w: f32, m5_h: f32,
+    m6_kind: f32, m6_x: f32, m6_y: f32, m6_w: f32, m6_h: f32,
+    m7_kind: f32, m7_x: f32, m7_y: f32, m7_w: f32, m7_h: f32,
+    m8_kind: f32, m8_x: f32, m8_y: f32, m8_w: f32, m8_h: f32,
+    m9_kind: f32, m9_x: f32, m9_y: f32, m9_w: f32, m9_h: f32,
+    m10_kind: f32, m10_x: f32, m10_y: f32, m10_w: f32, m10_h: f32,
+    m11_kind: f32, m11_x: f32, m11_y: f32, m11_w: f32, m11_h: f32,
+    m12_kind: f32, m12_x: f32, m12_y: f32, m12_w: f32, m12_h: f32,
+    m13_kind: f32, m13_x: f32, m13_y: f32, m13_w: f32, m13_h: f32,
+    m14_kind: f32, m14_x: f32, m14_y: f32, m14_w: f32, m14_h: f32,
+    m15_kind: f32, m15_x: f32, m15_y: f32, m15_w: f32, m15_h: f32,
+    m16_kind: f32, m16_x: f32, m16_y: f32, m16_w: f32, m16_h: f32,
+    m17_kind: f32, m17_x: f32, m17_y: f32, m17_w: f32, m17_h: f32,
+    m18_kind: f32, m18_x: f32, m18_y: f32, m18_w: f32, m18_h: f32,
+    m19_kind: f32, m19_x: f32, m19_y: f32, m19_w: f32, m19_h: f32,
+    m20_kind: f32, m20_x: f32, m20_y: f32, m20_w: f32, m20_h: f32,
+    m21_kind: f32, m21_x: f32, m21_y: f32, m21_w: f32, m21_h: f32,
+    m22_kind: f32, m22_x: f32, m22_y: f32, m22_w: f32, m22_h: f32,
+    m23_kind: f32, m23_x: f32, m23_y: f32, m23_w: f32, m23_h: f32,
     lamp_count: f32,
     lamp0_x: f32, lamp0_y: f32,
     lamp1_x: f32, lamp1_y: f32,
@@ -163,6 +181,20 @@ fn g_snow(p: vec2<f32>, aspect: f32, u: f32, cyc: f32) -> f32 {
     return clamp(total, 0.0, 1.0);
 }
 
+/// Gabungkan satu bentuk ke mask: tambah atau kurangi.
+fn g_apply(cov: f32, kind: f32, s: f32) -> f32 {
+    if (kind == 1.0 || kind == 2.0) { return max(cov, s); }
+    if (kind == 3.0 || kind == 4.0) { return cov * (1.0 - s); }
+    return cov;
+}
+
+/// 0 tepat di sekitar titik jangkar (terkunci), 1 jauh darinya.
+fn g_lock(x: f32, y: f32, index: f32, uv: vec2<f32>, aspect: f32) -> f32 {
+    if (params.hold_count <= index) { return 1.0; }
+    let d = length((uv - vec2<f32>(x, y) / 100.0) * vec2<f32>(aspect, 1.0));
+    return smoothstep(0.06, 0.12, d);
+}
+
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let base = sample(uv);
     let aspect = frame.size.x / max(frame.size.y, 1.0);
@@ -170,27 +202,58 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
 
     // ── Mask ──────────────────────────────────────────────────────
     let feather = params.feather;
-    let s0 = g_shape(params.m0_kind, params.m0_x, params.m0_y, params.m0_w, params.m0_h, uv, aspect, feather);
-    let s1 = g_shape(params.m1_kind, params.m1_x, params.m1_y, params.m1_w, params.m1_h, uv, aspect, feather);
-    let s2 = g_shape(params.m2_kind, params.m2_x, params.m2_y, params.m2_w, params.m2_h, uv, aspect, feather);
-    let s3 = g_shape(params.m3_kind, params.m3_x, params.m3_y, params.m3_w, params.m3_h, uv, aspect, feather);
-    let s4 = g_shape(params.m4_kind, params.m4_x, params.m4_y, params.m4_w, params.m4_h, uv, aspect, feather);
-    let s5 = g_shape(params.m5_kind, params.m5_x, params.m5_y, params.m5_w, params.m5_h, uv, aspect, feather);
-    var cov = 0.0;
+    // Bentuk diproses berurutan, jadi kuas setelah penghapus
+    // mengisi lagi area yang sudah dihapus.
     var has_add = false;
-    if (params.m0_kind == 1.0 || params.m0_kind == 2.0) { cov = max(cov, s0); has_add = true; }
-    if (params.m1_kind == 1.0 || params.m1_kind == 2.0) { cov = max(cov, s1); has_add = true; }
-    if (params.m2_kind == 1.0 || params.m2_kind == 2.0) { cov = max(cov, s2); has_add = true; }
-    if (params.m3_kind == 1.0 || params.m3_kind == 2.0) { cov = max(cov, s3); has_add = true; }
-    if (params.m4_kind == 1.0 || params.m4_kind == 2.0) { cov = max(cov, s4); has_add = true; }
-    if (params.m5_kind == 1.0 || params.m5_kind == 2.0) { cov = max(cov, s5); has_add = true; }
-    if (!has_add) { cov = 1.0; }
-    if (params.m0_kind == 3.0 || params.m0_kind == 4.0) { cov = cov * (1.0 - s0); }
-    if (params.m1_kind == 3.0 || params.m1_kind == 4.0) { cov = cov * (1.0 - s1); }
-    if (params.m2_kind == 3.0 || params.m2_kind == 4.0) { cov = cov * (1.0 - s2); }
-    if (params.m3_kind == 3.0 || params.m3_kind == 4.0) { cov = cov * (1.0 - s3); }
-    if (params.m4_kind == 3.0 || params.m4_kind == 4.0) { cov = cov * (1.0 - s4); }
-    if (params.m5_kind == 3.0 || params.m5_kind == 4.0) { cov = cov * (1.0 - s5); }
+    has_add = has_add || params.m0_kind == 1.0 || params.m0_kind == 2.0;
+    has_add = has_add || params.m1_kind == 1.0 || params.m1_kind == 2.0;
+    has_add = has_add || params.m2_kind == 1.0 || params.m2_kind == 2.0;
+    has_add = has_add || params.m3_kind == 1.0 || params.m3_kind == 2.0;
+    has_add = has_add || params.m4_kind == 1.0 || params.m4_kind == 2.0;
+    has_add = has_add || params.m5_kind == 1.0 || params.m5_kind == 2.0;
+    has_add = has_add || params.m6_kind == 1.0 || params.m6_kind == 2.0;
+    has_add = has_add || params.m7_kind == 1.0 || params.m7_kind == 2.0;
+    has_add = has_add || params.m8_kind == 1.0 || params.m8_kind == 2.0;
+    has_add = has_add || params.m9_kind == 1.0 || params.m9_kind == 2.0;
+    has_add = has_add || params.m10_kind == 1.0 || params.m10_kind == 2.0;
+    has_add = has_add || params.m11_kind == 1.0 || params.m11_kind == 2.0;
+    has_add = has_add || params.m12_kind == 1.0 || params.m12_kind == 2.0;
+    has_add = has_add || params.m13_kind == 1.0 || params.m13_kind == 2.0;
+    has_add = has_add || params.m14_kind == 1.0 || params.m14_kind == 2.0;
+    has_add = has_add || params.m15_kind == 1.0 || params.m15_kind == 2.0;
+    has_add = has_add || params.m16_kind == 1.0 || params.m16_kind == 2.0;
+    has_add = has_add || params.m17_kind == 1.0 || params.m17_kind == 2.0;
+    has_add = has_add || params.m18_kind == 1.0 || params.m18_kind == 2.0;
+    has_add = has_add || params.m19_kind == 1.0 || params.m19_kind == 2.0;
+    has_add = has_add || params.m20_kind == 1.0 || params.m20_kind == 2.0;
+    has_add = has_add || params.m21_kind == 1.0 || params.m21_kind == 2.0;
+    has_add = has_add || params.m22_kind == 1.0 || params.m22_kind == 2.0;
+    has_add = has_add || params.m23_kind == 1.0 || params.m23_kind == 2.0;
+    var cov = select(1.0, 0.0, has_add);
+    cov = g_apply(cov, params.m0_kind, g_shape(params.m0_kind, params.m0_x, params.m0_y, params.m0_w, params.m0_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m1_kind, g_shape(params.m1_kind, params.m1_x, params.m1_y, params.m1_w, params.m1_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m2_kind, g_shape(params.m2_kind, params.m2_x, params.m2_y, params.m2_w, params.m2_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m3_kind, g_shape(params.m3_kind, params.m3_x, params.m3_y, params.m3_w, params.m3_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m4_kind, g_shape(params.m4_kind, params.m4_x, params.m4_y, params.m4_w, params.m4_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m5_kind, g_shape(params.m5_kind, params.m5_x, params.m5_y, params.m5_w, params.m5_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m6_kind, g_shape(params.m6_kind, params.m6_x, params.m6_y, params.m6_w, params.m6_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m7_kind, g_shape(params.m7_kind, params.m7_x, params.m7_y, params.m7_w, params.m7_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m8_kind, g_shape(params.m8_kind, params.m8_x, params.m8_y, params.m8_w, params.m8_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m9_kind, g_shape(params.m9_kind, params.m9_x, params.m9_y, params.m9_w, params.m9_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m10_kind, g_shape(params.m10_kind, params.m10_x, params.m10_y, params.m10_w, params.m10_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m11_kind, g_shape(params.m11_kind, params.m11_x, params.m11_y, params.m11_w, params.m11_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m12_kind, g_shape(params.m12_kind, params.m12_x, params.m12_y, params.m12_w, params.m12_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m13_kind, g_shape(params.m13_kind, params.m13_x, params.m13_y, params.m13_w, params.m13_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m14_kind, g_shape(params.m14_kind, params.m14_x, params.m14_y, params.m14_w, params.m14_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m15_kind, g_shape(params.m15_kind, params.m15_x, params.m15_y, params.m15_w, params.m15_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m16_kind, g_shape(params.m16_kind, params.m16_x, params.m16_y, params.m16_w, params.m16_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m17_kind, g_shape(params.m17_kind, params.m17_x, params.m17_y, params.m17_w, params.m17_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m18_kind, g_shape(params.m18_kind, params.m18_x, params.m18_y, params.m18_w, params.m18_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m19_kind, g_shape(params.m19_kind, params.m19_x, params.m19_y, params.m19_w, params.m19_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m20_kind, g_shape(params.m20_kind, params.m20_x, params.m20_y, params.m20_w, params.m20_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m21_kind, g_shape(params.m21_kind, params.m21_x, params.m21_y, params.m21_w, params.m21_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m22_kind, g_shape(params.m22_kind, params.m22_x, params.m22_y, params.m22_w, params.m22_h, uv, aspect, feather));
+    cov = g_apply(cov, params.m23_kind, g_shape(params.m23_kind, params.m23_x, params.m23_y, params.m23_w, params.m23_h, uv, aspect, feather));
     cov = clamp(cov, 0.0, 1.0);
     if (cov <= 0.001) {
         return base;
@@ -206,6 +269,24 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     if (params.m3_kind == 1.0 || params.m3_kind == 2.0) { centre_sum += vec2<f32>(params.m3_x, params.m3_y) / 100.0; centre_n += 1.0; }
     if (params.m4_kind == 1.0 || params.m4_kind == 2.0) { centre_sum += vec2<f32>(params.m4_x, params.m4_y) / 100.0; centre_n += 1.0; }
     if (params.m5_kind == 1.0 || params.m5_kind == 2.0) { centre_sum += vec2<f32>(params.m5_x, params.m5_y) / 100.0; centre_n += 1.0; }
+    if (params.m6_kind == 1.0 || params.m6_kind == 2.0) { centre_sum += vec2<f32>(params.m6_x, params.m6_y) / 100.0; centre_n += 1.0; }
+    if (params.m7_kind == 1.0 || params.m7_kind == 2.0) { centre_sum += vec2<f32>(params.m7_x, params.m7_y) / 100.0; centre_n += 1.0; }
+    if (params.m8_kind == 1.0 || params.m8_kind == 2.0) { centre_sum += vec2<f32>(params.m8_x, params.m8_y) / 100.0; centre_n += 1.0; }
+    if (params.m9_kind == 1.0 || params.m9_kind == 2.0) { centre_sum += vec2<f32>(params.m9_x, params.m9_y) / 100.0; centre_n += 1.0; }
+    if (params.m10_kind == 1.0 || params.m10_kind == 2.0) { centre_sum += vec2<f32>(params.m10_x, params.m10_y) / 100.0; centre_n += 1.0; }
+    if (params.m11_kind == 1.0 || params.m11_kind == 2.0) { centre_sum += vec2<f32>(params.m11_x, params.m11_y) / 100.0; centre_n += 1.0; }
+    if (params.m12_kind == 1.0 || params.m12_kind == 2.0) { centre_sum += vec2<f32>(params.m12_x, params.m12_y) / 100.0; centre_n += 1.0; }
+    if (params.m13_kind == 1.0 || params.m13_kind == 2.0) { centre_sum += vec2<f32>(params.m13_x, params.m13_y) / 100.0; centre_n += 1.0; }
+    if (params.m14_kind == 1.0 || params.m14_kind == 2.0) { centre_sum += vec2<f32>(params.m14_x, params.m14_y) / 100.0; centre_n += 1.0; }
+    if (params.m15_kind == 1.0 || params.m15_kind == 2.0) { centre_sum += vec2<f32>(params.m15_x, params.m15_y) / 100.0; centre_n += 1.0; }
+    if (params.m16_kind == 1.0 || params.m16_kind == 2.0) { centre_sum += vec2<f32>(params.m16_x, params.m16_y) / 100.0; centre_n += 1.0; }
+    if (params.m17_kind == 1.0 || params.m17_kind == 2.0) { centre_sum += vec2<f32>(params.m17_x, params.m17_y) / 100.0; centre_n += 1.0; }
+    if (params.m18_kind == 1.0 || params.m18_kind == 2.0) { centre_sum += vec2<f32>(params.m18_x, params.m18_y) / 100.0; centre_n += 1.0; }
+    if (params.m19_kind == 1.0 || params.m19_kind == 2.0) { centre_sum += vec2<f32>(params.m19_x, params.m19_y) / 100.0; centre_n += 1.0; }
+    if (params.m20_kind == 1.0 || params.m20_kind == 2.0) { centre_sum += vec2<f32>(params.m20_x, params.m20_y) / 100.0; centre_n += 1.0; }
+    if (params.m21_kind == 1.0 || params.m21_kind == 2.0) { centre_sum += vec2<f32>(params.m21_x, params.m21_y) / 100.0; centre_n += 1.0; }
+    if (params.m22_kind == 1.0 || params.m22_kind == 2.0) { centre_sum += vec2<f32>(params.m22_x, params.m22_y) / 100.0; centre_n += 1.0; }
+    if (params.m23_kind == 1.0 || params.m23_kind == 2.0) { centre_sum += vec2<f32>(params.m23_x, params.m23_y) / 100.0; centre_n += 1.0; }
     if (centre_n > 0.0) { centre = centre_sum / centre_n; }
 
     // ── Waktu & arah ──────────────────────────────────────────────
@@ -235,6 +316,10 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
 
     var offset = vec2<f32>(0.0);
     var suv = uv;
+    var flowing = false;
+    var flow_a = vec2<f32>(0.0);
+    var flow_b = vec2<f32>(0.0);
+    var flow_w = 0.0;
     var overlay = vec3<f32>(0.0);
     var overlay_a = 0.0;
     var glow_add = vec3<f32>(0.0);
@@ -268,13 +353,25 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         offset = dirv * w1 * 0.008 * str + perp * w2 * 0.006 * str;
         glow_add = from_display(vec3<f32>(0.75, 0.88, 1.0)) * max(w1, 0.0) * 0.05 * str;
     } else if (motion == 6) {
-        // Air terjun: aliran turun cepat bergelombang + buih tipis.
-        let streak = sin(G_TAU * (cyc * 2.0 * dot(p, perp)) + g_fbm(p * 3.0, 31.0) * 2.0);
-        let rush = sin(G_TAU * (cyc * 3.0 * dot(p, dirv) - cyc * 4.0 * u));
-        offset = perp * streak * 0.010 * str + dirv * rush * 0.012 * str;
-        let foam = g_cloud(p, -phase * 4.0, 6.0);
+        // Air terjun: gambar di dalam mask benar-benar mengalir searah
+        // dirv. Dua salinan bergantian (flow map) supaya tidak patah di
+        // titik loop, dengan garis buih yang ikut turun.
+        let across = dot(p, perp);
+        let along = dot(p, dirv);
+        let turns = cyc * 2.0;
+        let column = g_noise(vec2<f32>(across * 45.0, 0.5), 31.0);
+        let f1 = fract(u * turns + column * 0.35);
+        let f2 = fract(f1 + 0.5);
+        flow_w = abs(1.0 - 2.0 * f1);
+        let reach = (0.02 + 0.10 * str) * min(str * 10.0, 1.0);
+        let step = dirv / vec2<f32>(aspect, 1.0) * reach;
+        flow_a = -step * f1;
+        flow_b = -step * f2;
+        flowing = true;
+        let lane = g_noise(vec2<f32>(across * 90.0, 2.5), 37.0);
+        let fall = sin(G_TAU * (along * 5.0 - turns * u) + lane * 6.0);
         overlay = from_display(vec3<f32>(0.92, 0.97, 1.0));
-        overlay_a = smoothstep(0.62, 0.92, foam) * 0.28 * str;
+        overlay_a = smoothstep(0.35, 1.0, fall) * smoothstep(-0.2, 0.7, lane) * 0.65 * str;
     } else if (motion == 3) {
         // Api: distorsi naik bergoyang + kilau hangat.
         let rise = clamp(dist_anchor, 0.0, 1.0);
@@ -361,63 +458,32 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         glow_add = light * str;
     }
 
+    // Titik jangkar: bidang di sekitarnya terkunci diam, sisanya
+    // tetap bergerak. Posisi ambil, lapisan, dan kilau ikut diredam
+    // supaya tidak ada bayangan ganda.
+    var lock = 1.0;
+    lock = min(lock, g_lock(params.hold0_x, params.hold0_y, 0.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold1_x, params.hold1_y, 1.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold2_x, params.hold2_y, 2.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold3_x, params.hold3_y, 3.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold4_x, params.hold4_y, 4.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold5_x, params.hold5_y, 5.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold6_x, params.hold6_y, 6.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold7_x, params.hold7_y, 7.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold8_x, params.hold8_y, 8.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold9_x, params.hold9_y, 9.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold10_x, params.hold10_y, 10.0, uv, aspect));
+    lock = min(lock, g_lock(params.hold11_x, params.hold11_y, 11.0, uv, aspect));
+
     if (motion != 10 && motion != 11) {
         suv = uv + offset / vec2<f32>(aspect, 1.0);
     }
-    var treated = sample(g_mirror(suv));
-    treated = vec4<f32>(mix(treated.rgb, overlay, clamp(overlay_a, 0.0, 1.0)) + glow_add,
+    var treated = sample(g_mirror(mix(uv, suv, lock)));
+    if (flowing) {
+        treated = mix(sample(g_mirror(uv + flow_a * lock)),
+                      sample(g_mirror(uv + flow_b * lock)), flow_w);
+    }
+    treated = vec4<f32>(mix(treated.rgb, overlay, clamp(overlay_a * lock, 0.0, 1.0)) + glow_add * lock,
                         base.a);
-    // Titik tahan (oranye): gerakan diredam sampai nol tepat di
-    // titiknya, jadi bidang itu terkunci diam sementara sisanya
-    // bergerak. Tiap klik Jangkar menambah satu, sampai 12.
-    var hold = 1.0;
-    if (params.hold_count >= 1.0) {
-        let d0 = length((uv - vec2<f32>(params.hold0_x, params.hold0_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d0));
-    }
-    if (params.hold_count >= 2.0) {
-        let d1 = length((uv - vec2<f32>(params.hold1_x, params.hold1_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d1));
-    }
-    if (params.hold_count >= 3.0) {
-        let d2 = length((uv - vec2<f32>(params.hold2_x, params.hold2_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d2));
-    }
-    if (params.hold_count >= 4.0) {
-        let d3 = length((uv - vec2<f32>(params.hold3_x, params.hold3_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d3));
-    }
-    if (params.hold_count >= 5.0) {
-        let d4 = length((uv - vec2<f32>(params.hold4_x, params.hold4_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d4));
-    }
-    if (params.hold_count >= 6.0) {
-        let d5 = length((uv - vec2<f32>(params.hold5_x, params.hold5_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d5));
-    }
-    if (params.hold_count >= 7.0) {
-        let d6 = length((uv - vec2<f32>(params.hold6_x, params.hold6_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d6));
-    }
-    if (params.hold_count >= 8.0) {
-        let d7 = length((uv - vec2<f32>(params.hold7_x, params.hold7_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d7));
-    }
-    if (params.hold_count >= 9.0) {
-        let d8 = length((uv - vec2<f32>(params.hold8_x, params.hold8_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d8));
-    }
-    if (params.hold_count >= 10.0) {
-        let d9 = length((uv - vec2<f32>(params.hold9_x, params.hold9_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d9));
-    }
-    if (params.hold_count >= 11.0) {
-        let d10 = length((uv - vec2<f32>(params.hold10_x, params.hold10_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d10));
-    }
-    if (params.hold_count >= 12.0) {
-        let d11 = length((uv - vec2<f32>(params.hold11_x, params.hold11_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.0, 0.18, d11));
-    }
-    return mix(base, treated, cov * hold);
+    return mix(base, treated, cov);
 }

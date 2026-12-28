@@ -2935,13 +2935,40 @@ impl Studio {
     /// An edit like any other - undoable, and this timeline's alone.
     pub fn set_output(&mut self, index: usize) {
         let (width, height) = OUTPUTS[index.min(OUTPUTS.len() - 1)];
+        self.set_output_size(width as u32, height as u32);
+    }
+
+    /// Asli: the frame takes the shape of the selected picture, or of
+    /// the first one on the timeline when none is selected.
+    pub fn set_output_original(&mut self) {
+        let size_of = |clip: &Item| {
+            doc_view::media_of(self.doc(), clip)
+                .and_then(|media| media.size)
+                .map(|size| (size.width.get(), size.height.get()))
+        };
+        let size = self
+            .sole_selection()
+            .and_then(|id| self.clip(&id))
+            .and_then(size_of)
+            .or_else(|| {
+                doc_view::items(self.doc())
+                    .into_iter()
+                    .find_map(|(_, clip)| size_of(clip))
+            });
+        if let Some((width, height)) = size {
+            // Even on both sides, as the encoders want.
+            self.set_output_size((width & !1).max(16), (height & !1).max(16));
+        }
+    }
+
+    fn set_output_size(&mut self, width: u32, height: u32) {
         let Some(session) = self.session.as_ref() else {
             return;
         };
         let (Some(sequence), Some(width), Some(height)) = (
             session.showing(),
-            std::num::NonZeroU32::new(width as u32),
-            std::num::NonZeroU32::new(height as u32),
+            std::num::NonZeroU32::new(width),
+            std::num::NonZeroU32::new(height),
         ) else {
             return;
         };

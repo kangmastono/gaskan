@@ -23,7 +23,7 @@ pub const VISUAL_ID: &str = "gaskan.visual";
 pub const OVERLAY_ID: &str = "gaskan.overlay";
 
 /// How many mask shapes the package's parameters hold.
-const MAX_SHAPES: usize = 6;
+const MAX_SHAPES: usize = 24;
 /// How many lamp points the package's parameters hold.
 const MAX_LAMPS: usize = 6;
 /// How many hold points the package's parameters hold: every click
@@ -79,7 +79,7 @@ impl Default for LoopSettings {
 #[derive(Clone, Debug)]
 enum LoopDrag {
     /// Kursor: moving everything, from the last point.
-    Move { last: (f64, f64) },
+    Move { last: (f64, f64), moved: bool },
     /// Laso / Seleksi otomatis: the outline's points so far.
     Outline { points: Vec<(f64, f64)> },
     /// Kuas / Penghapus: the stroke's points so far.
@@ -122,9 +122,6 @@ pub struct LoopState {
     pub visual_brightness: f64,
     pub visual_contrast: f64,
     pub visual_vignette: f64,
-    /// The anchor tool's next click sets the yellow anchor; the clicks
-    /// after it add orange hold points. Reset when the tool is picked.
-    anchor_placed: bool,
     /// Overlay section.
     pub overlay_kind: i32,
     pub overlay_intensity: f64,
@@ -157,7 +154,6 @@ impl Default for LoopState {
             visual_brightness: 0.0,
             visual_contrast: 0.0,
             visual_vignette: 0.0,
-            anchor_placed: false,
             overlay_kind: 0,
             overlay_intensity: 50.0,
             overlay_speed: 100.0,
@@ -238,11 +234,6 @@ impl Studio {
         self.loop_load();
         self.loop_state.tool = tool.clamp(0, 8);
         self.loop_state.previewing = false;
-        if self.loop_state.tool == 8 {
-            // Jangkar: the first click places the yellow anchor, the
-            // next clicks add orange hold points.
-            self.loop_state.anchor_placed = false;
-        }
     }
 
     pub fn loop_motion(&mut self, motion: i32) {
@@ -300,12 +291,14 @@ impl Studio {
         let geometry = &self.loop_state.geometry;
         let (cx, cy) = geometry
             .shapes
-            .first()
+            .iter()
+            .find(|shape| matches!(shape.kind, 1 | 2))
             .map(|shape| (shape.x, shape.y))
             .unwrap_or((50.0, 50.0));
         let (w, h) = geometry
             .shapes
-            .first()
+            .iter()
+            .find(|shape| matches!(shape.kind, 1 | 2))
             .map(|shape| (shape.w / 2.0, shape.h / 2.0))
             .unwrap_or((25.0, 25.0));
         self.loop_push_undo();
@@ -432,8 +425,10 @@ impl Studio {
         }
         match self.loop_state.tool {
             0 => {
-                self.loop_push_undo();
-                self.loop_state.drag = Some(LoopDrag::Move { last: point });
+                self.loop_state.drag = Some(LoopDrag::Move {
+                    last: point,
+                    moved: false,
+                });
             }
             1 | 2 => {
                 self.loop_state.drag = Some(LoopDrag::Outline {
@@ -474,9 +469,8 @@ impl Studio {
                 // points lock their patch still. Clicking a point
                 // that is already there takes that one off, the way
                 // the lamp tool does.
-                if !self.loop_state.anchor_placed {
+                if self.loop_state.geometry.holds.is_empty() {
                     self.loop_state.geometry.anchor = point;
-                    self.loop_state.anchor_placed = true;
                 }
                 let holds = &mut self.loop_state.geometry.holds;
                 if let Some(at) = holds.iter().position(|hold| dist(*hold, point) < 1.5) {
@@ -493,8 +487,17 @@ impl Studio {
     }
 
     fn loop_drag(&mut self, point: (f64, f64)) {
+        if let Some(LoopDrag::Move { last, moved: false }) = &self.loop_state.drag
+            && *last != point
+        {
+            self.loop_push_undo();
+        }
         match &mut self.loop_state.drag {
-            Some(LoopDrag::Move { last }) => {
+            Some(LoopDrag::Move { last, moved }) => {
+                if *last == point {
+                    return;
+                }
+                *moved = true;
                 let delta = (point.0 - last.0, point.1 - last.1);
                 *last = point;
                 let geometry = &mut self.loop_state.geometry;
@@ -536,40 +539,37 @@ impl Studio {
         };
         self.loop_drag_point = None;
         match drag {
-            LoopDrag::Move { .. } => self.loop_write(),
+            LoopDrag::Move { moved, .. } => {
+                if moved {
+                    self.loop_write();
+                }
+            }
             LoopDrag::Outline { points } => {
                 if points.len() < 3 {
                     return;
                 }
-                self.loop_push_undo();
-                // Laso and Seleksi otomatis both land as the ellipse the
-                // outline bounds: the package's mask is shapes, and an
-                // ellipse fitted to the outline is the honest shape of
-                // what was circled. Seleksi otomatis starts from the
-                // same outline; its colour separation is the feathered
-                // edge the shader blends.
-                let shape = fitted_ellipse(&points);
-                self.loop_add_shape(shape);
-                self.loop_write();
-            }
-            LoopDrag::Stroke { points, erase } => {
-                self.loop_push_undo();
-                let brush = self.loop_state.brush;
                 let room = MAX_SHAPES.saturating_sub(self.loop_state.geometry.shapes.len());
                 if room == 0 {
                     self.notify(&t("loop.maskFull"), true);
                     return;
                 }
-                for at in resample(&points, room) {
-                    self.loop_state.geometry.shapes.push(LoopShape {
-                        kind: if erase { 3 } else { 1 },
-                        x: at.0,
-                        y: at.1,
-                        w: brush,
-                        h: brush,
-                    });
+                // Laso follows the drawn outline, as horizontal strips.
+                // Seleksi otomatis stays one ellipse around the outline:
+                // there is no colour separation yet.
+                let shapes = if self.loop_state.tool == 2 {
+                    outline_strips(&points, room.min(12))
+                } else {
+                    vec![fitted_ellipse(&points)]
+                };
+                if shapes.is_empty() {
+                    return;
                 }
+                self.loop_push_undo();
+                self.loop_state.geometry.shapes.extend(shapes);
                 self.loop_write();
+            }
+            LoopDrag::Stroke { points, erase } => {
+                self.loop_stroke(&points, erase);
             }
             LoopDrag::Box { from, ellipse } => {
                 let w = (point.0 - from.0).abs();
@@ -588,6 +588,72 @@ impl Studio {
                 self.loop_write();
             }
         }
+    }
+
+    /// One Kuas or Penghapus stroke. The eraser also takes off the
+    /// Jangkar and lamp points it passes over. A stroke uses only as
+    /// many shapes as its length needs, so later strokes still fit.
+    fn loop_stroke(&mut self, points: &[(f64, f64)], erase: bool) {
+        let brush = self.loop_state.brush;
+        let tall = brush * self.loop_picture_aspect();
+        let before = self.loop_state.geometry.clone();
+        let geometry = &mut self.loop_state.geometry;
+        let mut removed = false;
+        if erase {
+            let aspect_y = brush / tall.max(1e-6);
+            let hit = |mark: (f64, f64)| {
+                let scaled = (mark.0, mark.1 * aspect_y);
+                let path: Vec<(f64, f64)> = points.iter().map(|p| (p.0, p.1 * aspect_y)).collect();
+                path.iter().any(|p| dist(*p, scaled) <= brush / 2.0)
+                    || path
+                        .windows(2)
+                        .any(|pair| segment_dist(scaled, pair[0], pair[1]) <= brush / 2.0)
+            };
+            let count = geometry.holds.len() + geometry.lamps.len();
+            geometry.holds.retain(|mark| !hit(*mark));
+            geometry.lamps.retain(|mark| !hit(*mark));
+            removed = count != geometry.holds.len() + geometry.lamps.len();
+        }
+        // With no mask painted, erasing a point must not also punch a
+        // hole in the whole-picture mask.
+        let painted = geometry.shapes.iter().any(|s| matches!(s.kind, 1 | 2));
+        let mut full = false;
+        if !erase || painted || !removed {
+            let room = MAX_SHAPES.saturating_sub(geometry.shapes.len());
+            let length: f64 = points.windows(2).map(|p| dist(p[0], p[1])).sum();
+            let wanted = (length / (brush * 0.6).max(1.0)).ceil() as usize + 1;
+            full = room == 0;
+            for at in resample(points, wanted.min(room)) {
+                geometry.shapes.push(LoopShape {
+                    kind: if erase { 3 } else { 1 },
+                    x: at.0,
+                    y: at.1,
+                    w: brush,
+                    h: tall,
+                });
+            }
+        }
+        if full {
+            self.notify(&t("loop.maskFull"), true);
+        }
+        if self.loop_state.geometry != before {
+            self.loop_state.undo.push(before);
+            if self.loop_state.undo.len() > 60 {
+                self.loop_state.undo.remove(0);
+            }
+            self.loop_state.redo.clear();
+            self.loop_write();
+        }
+    }
+
+    /// Width over height of the picture as placed, so a brush dab is
+    /// round on screen.
+    fn loop_picture_aspect(&self) -> f64 {
+        let (width, height) = self.output_size();
+        let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
+        self.loop_footprint().map_or(width / height, |footprint| {
+            (footprint.w * width) / (footprint.h * height).max(1e-6)
+        })
     }
 
     fn loop_add_shape(&mut self, shape: LoopShape) {
@@ -626,6 +692,7 @@ impl Studio {
                 self.loop_state.geometry.shapes.clear();
                 self.loop_state.geometry.lamps.clear();
                 self.loop_state.geometry.holds.clear();
+                self.loop_state.geometry.anchor = (50.0, 100.0);
                 self.loop_write();
             }
             "preview" => {
@@ -664,7 +731,11 @@ impl Studio {
                     }
                 }
                 self.loop_state.previewing = false;
-                self.loop_write();
+                if self.loop_state.applied.is_some() {
+                    self.loop_write();
+                } else {
+                    self.loop_discard();
+                }
             }
             "visual-camera" => {}
             "visual-apply" => self.visual_apply(),
@@ -713,6 +784,22 @@ impl Studio {
             if let Some(effect) = chain.iter_mut().find(|effect| effect.package == LOOP_ID) {
                 write_loop(effect, &geometry, &settings);
             }
+        });
+        self.request_preview();
+    }
+
+    /// Batalkan on a clip with no applied loop: the effect comes off,
+    /// rather than staying with defaults that move the whole picture.
+    fn loop_discard(&mut self) {
+        let Some(id) = self.loop_clip() else {
+            return;
+        };
+        self.commit_targets = vec![id.clone()];
+        self.begin_echo();
+        self.echo_edit(&id, |clip| {
+            clip.effects.retain(|entry| {
+                concat_doc::model::Entry::known(entry).is_none_or(|e| e.package != LOOP_ID)
+            });
         });
         self.request_preview();
     }
@@ -776,6 +863,9 @@ impl Studio {
         }
         let mut path = String::new();
         for shape in &self.loop_state.geometry.shapes {
+            if matches!(shape.kind, 3 | 4) {
+                continue;
+            }
             path.push_str(&shape_path(&self.loop_shape_on_stage(shape)));
         }
         // The gesture in flight, so the area is seen while it is drawn.
@@ -807,21 +897,79 @@ impl Studio {
         path
     }
 
+    /// The hold points after the yellow anchor, drawn in orange.
+    pub fn loop_holds_path(&self) -> String {
+        if !self.loop_state.active || self.loop_state.previewing {
+            return String::new();
+        }
+        let (width, height) = self.output_size();
+        let aspect = f64::from(width.max(1)) / f64::from(height.max(1));
+        let geometry = &self.loop_state.geometry;
+        geometry
+            .holds
+            .iter()
+            .filter(|hold| **hold != geometry.anchor)
+            .map(|hold| {
+                let (x, y) = self.loop_to_stage(*hold);
+                shape_path(&LoopShape {
+                    kind: 1,
+                    x,
+                    y,
+                    w: 2.6 / aspect,
+                    h: 2.6,
+                })
+            })
+            .collect()
+    }
+
+    /// The erased areas, drawn apart from the mask so they show.
+    pub fn loop_erase_path(&self) -> String {
+        if !self.loop_state.active || !self.loop_state.show_mask || self.loop_state.previewing {
+            return String::new();
+        }
+        self.loop_state
+            .geometry
+            .shapes
+            .iter()
+            .filter(|shape| matches!(shape.kind, 3 | 4))
+            .map(|shape| shape_path(&self.loop_shape_on_stage(shape)))
+            .collect()
+    }
+
     /// The anchor, hold and lamp points as small circles, same viewbox.
     pub fn loop_points_path(&self) -> String {
         if !self.loop_state.active || self.loop_state.previewing {
             return String::new();
         }
         let geometry = &self.loop_state.geometry;
-        let mut path = circle_path(self.loop_to_stage(geometry.anchor), 1.6);
-        for hold in &geometry.holds {
-            path.push_str(&circle_path(self.loop_to_stage(*hold), 1.3));
+        let (width, height) = self.output_size();
+        let aspect = f64::from(width.max(1)) / f64::from(height.max(1));
+        let dot = |at: (f64, f64), radius: f64| {
+            shape_path(&LoopShape {
+                kind: 1,
+                x: at.0,
+                y: at.1,
+                w: radius * 2.0 / aspect,
+                h: radius * 2.0,
+            })
+        };
+        let mut path = String::new();
+        // The untouched default anchor is not a point the person placed.
+        if geometry.anchor != (50.0, 100.0) {
+            path.push_str(&dot(self.loop_to_stage(geometry.anchor), 1.6));
         }
         for lamp in &geometry.lamps {
-            path.push_str(&circle_path(self.loop_to_stage(*lamp), 1.1));
+            path.push_str(&dot(self.loop_to_stage(*lamp), 1.1));
         }
         path
     }
+}
+
+fn segment_dist(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let along =
+        (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
+    dist(p, (a.0 + dx * along, a.1 + dy * along))
 }
 
 fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
@@ -845,6 +993,41 @@ fn fitted_ellipse(points: &[(f64, f64)]) -> LoopShape {
         w: (max_x - min_x).max(4.0),
         h: (max_y - min_y).max(4.0),
     }
+}
+
+/// A closed outline filled with up to `count` boxes, one per
+/// horizontal band, each as wide as the outline is at the band's middle.
+/// A band crossed twice (a U shape) gets one box for each part.
+fn outline_strips(points: &[(f64, f64)], count: usize) -> Vec<LoopShape> {
+    let top = points.iter().map(|p| p.1).fold(100.0_f64, f64::min);
+    let bottom = points.iter().map(|p| p.1).fold(0.0_f64, f64::max);
+    let tall = (bottom - top) / count.max(1) as f64;
+    let mut shapes = Vec::new();
+    if tall <= 0.0 {
+        return shapes;
+    }
+    for band in 0..count {
+        let y = top + (band as f64 + 0.5) * tall;
+        let mut crossings: Vec<f64> = (0..points.len())
+            .filter_map(|i| {
+                let (a, b) = (points[i], points[(i + 1) % points.len()]);
+                ((a.1 <= y) != (b.1 <= y)).then(|| a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0))
+            })
+            .collect();
+        crossings.sort_by(f64::total_cmp);
+        for pair in crossings.chunks_exact(2) {
+            if shapes.len() < count && pair[1] > pair[0] {
+                shapes.push(LoopShape {
+                    kind: 2,
+                    x: (pair[0] + pair[1]) / 2.0,
+                    y,
+                    w: pair[1] - pair[0],
+                    h: tall,
+                });
+            }
+        }
+    }
+    shapes
 }
 
 /// `count` points spread evenly along a stroke.
@@ -932,16 +1115,6 @@ fn shape_path(shape: &LoopShape) -> String {
             cy
         )
     }
-}
-
-fn circle_path(at: (f64, f64), radius_pct: f64) -> String {
-    shape_path(&LoopShape {
-        kind: 1,
-        x: at.0,
-        y: at.1,
-        w: radius_pct * 2.0,
-        h: radius_pct * 2.0,
-    })
 }
 
 /// Creates or updates one package in a clip's picture chain.

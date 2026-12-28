@@ -1746,7 +1746,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         state.seek(at / fps);
     }));
     editor.on_ratio_changed(on_window!(|state, index: i32| {
-        state.set_output((index.max(0) as usize).min(OUTPUTS.len() - 1));
+        let index = index.max(0) as usize;
+        if index < OUTPUTS.len() {
+            state.set_output(index);
+        } else if index == OUTPUTS.len() {
+            state.set_output_original();
+        } else {
+            // Kustom: the project sheet, on its Custom row.
+            state.handle(Msg::Project(ProjectMsg::Open));
+            state.handle(Msg::Project(ProjectMsg::SizeChanged(OUTPUTS.len() as i32)));
+        }
     }));
     editor.on_quality_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Monitor(MonitorMsg::QualityChanged(index)));

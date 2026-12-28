@@ -505,6 +505,8 @@ impl Studio {
             });
             editor.set_loop_mask_path(self.loop_mask_path().into());
             editor.set_loop_points_path(self.loop_points_path().into());
+            editor.set_loop_erase_path(self.loop_erase_path().into());
+            editor.set_loop_holds_path(self.loop_holds_path().into());
             editor.set_loop_fit_token(state.fit_token);
         }
         editor.set_inspector_jump_tab(self.inspector_jump.1.into());

@@ -126,7 +126,7 @@ use crate::ui::*;
 /// The monitor's output sizes, matching the picker's rows. 4:5 and 3:4
 /// are the upright frames an Instagram post is cut to: its feed and its
 /// grid. Typing 1080 x 1350 by hand was the only way to them.
-pub const OUTPUTS: [(i32, i32); 8] = [
+pub const OUTPUTS: [(i32, i32); 12] = [
     (1920, 1080),
     (3840, 2160),
     (1080, 1920),
@@ -135,6 +135,11 @@ pub const OUTPUTS: [(i32, i32); 8] = [
     (1080, 1440),
     (1440, 1080),
     (2560, 1080),
+    // 2.35:1, 2:1, 1.85:1 and the 5.8-inch phone screen.
+    (2538, 1080),
+    (2160, 1080),
+    (1998, 1080),
+    (1080, 2340),
 ];
 
 /// Shortest clip the editor will make: a sixtieth of a second. Trims and

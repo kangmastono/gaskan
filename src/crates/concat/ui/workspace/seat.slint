@@ -273,6 +273,8 @@ export component Seat inherits Rectangle {
             loop-active: Editor.loop-data.active && !Editor.loop-data.previewing;
             loop-mask-path: Editor.loop-mask-path;
             loop-points-path: Editor.loop-points-path;
+            loop-erase-path: Editor.loop-erase-path;
+            loop-holds-path: Editor.loop-holds-path;
             loop-fit-token: Editor.loop-fit-token;
             loop-pointer(kind, x, y) => { Editor.loop-pointer(kind, x, y); }
         }

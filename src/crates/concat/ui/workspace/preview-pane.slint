@@ -86,7 +86,7 @@ component RatioPicker inherits Rectangle {
     // without telling us, so a hand-rolled flag goes stale.
     property <bool> open: list.is-open;
     property <int> active;
-    property <length> row-h: 26px;
+    property <length> row-h: 24px;
 
     width: 8px + 14px + 6px + 12px + 6px;
     height: Theme.h;
@@ -97,7 +97,8 @@ component RatioPicker inherits Rectangle {
 
     function commit(index: int) {
         if (index >= 0 && index < root.names.length) {
-            root.current = index;
+            // Rust sets `current` back; assigning it here would break
+            // the binding, and Asli and Kustom are not frames of their own.
             root.changed(index);
         }
         list.close();
@@ -181,7 +182,9 @@ component RatioPicker inherits Rectangle {
                         Rectangle { horizontal-stretch: 1; }
 
                         Text {
-                            text: "\{root.widths[index]} × \{root.heights[index]}";
+                            // The last two rows have no fixed size.
+                            text: index < root.names.length - 2
+                                ? "\{root.widths[index]} × \{root.heights[index]}" : "";
                             color: index == root.active ? Theme.on-accent : Theme.fg-dim;
                             font-family: Theme.font-technical;
                             font-size: Theme.fs-sm;
@@ -810,6 +813,8 @@ export component PreviewPane inherits Rectangle {
     in property <bool> loop-active;
     in property <string> loop-mask-path;
     in property <string> loop-points-path;
+    in property <string> loop-erase-path;
+    in property <string> loop-holds-path;
     /// Bumped by Pas layar on the Loop page.
     in property <int> loop-fit-token;
     callback loop-pointer(kind: int, x: float, y: float);
@@ -834,9 +839,9 @@ export component PreviewPane inherits Rectangle {
     callback full-toggled();
 
     // `OUTPUTS` in studio.rs, row for row.
-    property <[int]> ratios-w: [1920, 3840, 1080, 1080, 1080, 1080, 1440, 2560];
-    property <[int]> ratios-h: [1080, 2160, 1920, 1080, 1350, 1440, 1080, 1080];
-    property <[string]> ratio-names: ["16:9", "16:9 4K", "9:16", "1:1", "4:5", "3:4", "4:3", "21:9"];
+    property <[int]> ratios-w: [1920, 3840, 1080, 1080, 1080, 1080, 1440, 2560, 2538, 2160, 1998, 1080, 16, 16];
+    property <[int]> ratios-h: [1080, 2160, 1920, 1080, 1350, 1440, 1080, 1080, 1080, 1080, 1080, 2340, 9, 9];
+    property <[string]> ratio-names: ["16:9", "16:9 4K", "9:16", "1:1", "4:5", "3:4", "4:3", "21:9", "2.35:1", "2:1", "1.85:1", "5.8 inci", "Asli", "Kustom"];
 
     property <float> aspect: root.output-height > 0
         ? root.output-width / root.output-height : 16 / 9;
@@ -1139,6 +1144,9 @@ export component PreviewPane inherits Rectangle {
                 height: stage.height;
 
                 if root.loop-mask-path != "": Path {
+                    // The commands are percents of each side; the default
+                    // `contain` would squeeze them toward the middle.
+                    fit: fill;
                     x: 0;
                     y: 0;
                     width: parent.width;
@@ -1150,7 +1158,36 @@ export component PreviewPane inherits Rectangle {
                     stroke: #7fd4ff;
                     stroke-width: 1.5px;
                 }
+                if root.loop-erase-path != "": Path {
+                    fit: fill;
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 1000;
+                    viewbox-height: 1000;
+                    commands: root.loop-erase-path;
+                    fill: #ff5a5a55;
+                    stroke: #ff5a5a;
+                    stroke-width: 1.5px;
+                }
+                if root.loop-holds-path != "": Path {
+                    fit: fill;
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 1000;
+                    viewbox-height: 1000;
+                    commands: root.loop-holds-path;
+                    fill: #ff8c1a;
+                    stroke: #ffffff;
+                    stroke-width: 1.5px;
+                }
                 if root.loop-points-path != "": Path {
+                    // The commands are percents of each side; the default
+                    // `contain` would squeeze them toward the middle.
+                    fit: fill;
                     x: 0;
                     y: 0;
                     width: parent.width;
@@ -1169,15 +1206,17 @@ export component PreviewPane inherits Rectangle {
                     mouse-cursor: crosshair;
 
                     scroll-event(event) => {
-                        if (event.modifiers.control || event.modifiers.meta) {
+                        // The wheel zooms; Shift pans sideways, Ctrl pans up
+                        // and down. The middle button drags.
+                        if (event.modifiers.shift) {
+                            viewport.pan-by(event.delta-x != 0px ? event.delta-x : event.delta-y, 0px);
+                        } else if (event.modifiers.control || event.modifiers.meta) {
+                            viewport.pan-by(0px, event.delta-y);
+                        } else {
                             viewport.zoom-about(
                                 Math.max(0.5, Math.min(2.0,
                                     Math.pow(1.0025, event.delta-y / 1px))),
                                 stage.x + self.mouse-x, stage.y + self.mouse-y);
-                        } else if (event.modifiers.shift && event.delta-x == 0px) {
-                            viewport.pan-by(event.delta-y, 0px);
-                        } else {
-                            viewport.pan-by(event.delta-x, event.delta-y);
                         }
                         return EventResult.accept;
                     }
