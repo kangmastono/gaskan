@@ -86,6 +86,7 @@ mod monitor;
 mod placing;
 mod project_files;
 mod publish;
+mod screen_record;
 mod speech;
 #[cfg(test)]
 mod speed_curve_tests;
@@ -268,10 +269,11 @@ const WAVE_STEPS: f32 = 30.0;
 
 /// The export dialog's ladders, matching its rows.
 /// The export sheet's resolution ladder, as the short side of the frame:
-/// 4K, QHD, 1080p, 720p. The long side follows the project's own aspect,
+/// 480p, 720p, 1080p, 2K (1440) and 4K (2160), in the order the sheet
+/// lists them. The long side follows the project's own aspect,
 /// so a 9:16 edit exports as 1080 x 1920 and a 21:9 one as 2520 x 1080 -
 /// the picker chooses how fine, never which way round.
-pub const EXPORT_SHORT_SIDES: [u32; 4] = [2160, 1440, 1080, 720];
+pub const EXPORT_SHORT_SIDES: [u32; 5] = [480, 720, 1080, 1440, 2160];
 /// Narrower than this, in logical pixels, and the workspace shows the
 /// compact dock: a phone, a tablet held upright, a desktop window squeezed
 /// to a corner. Four panes across less than this is four slivers.
@@ -1196,6 +1198,9 @@ pub struct Studio {
     /// The pointer's last place during a Loop mask gesture, in picture
     /// percents, for drawing the gesture in flight.
     pub loop_drag_point: Option<(f64, f64)>,
+    /// The whole-screen recording running, if one is: the bundled
+    /// ffmpeg child and the file it is writing.
+    pub screen_recording: Option<screen_record::ScreenRecording>,
     /// Bumped when a title is double-clicked on the stage: the inspector
     /// opens its words for typing. See `Editor.words-edit-token`.
     pub words_edit: i32,
@@ -3036,6 +3041,7 @@ impl Studio {
             inspector_jump: (0, "", ""),
             loop_state: looping::LoopState::default(),
             loop_drag_point: None,
+            screen_recording: None,
             words_edit: 0,
             media_jump: 0,
             captions_jump: 0,

@@ -645,6 +645,37 @@ impl Studio {
                     Some(0.2),
                 ),
             ],
+            // Kang's three: Subscribe on red with white words, and
+            // Like and Follow in cyan-blue words with a white edge.
+            "subscribe-red-white" => subscribe(
+                at,
+                rgb(0xff, 0x2e, 0x2e),
+                rgb(0xc1, 0x12, 0x1f),
+                "SUBSCRIBE",
+                None,
+            ),
+            "like-cyan" => vec![text(
+                at,
+                3.0,
+                Title {
+                    stroke_width: 0.012,
+                    stroke_color: Color::WHITE,
+                    shadow: false,
+                    ..title("Like", "Montserrat", 0.14, 900.0, rgb(0x00, 0xc2, 0xff))
+                },
+                None,
+            )],
+            "follow-cyan" => vec![text(
+                at,
+                3.0,
+                Title {
+                    stroke_width: 0.012,
+                    stroke_color: Color::WHITE,
+                    shadow: false,
+                    ..title("Follow", "Montserrat", 0.14, 900.0, rgb(0x00, 0xc2, 0xff))
+                },
+                None,
+            )],
             _ => return,
         };
         let created = self.apply_making(Command::Batch { commands });

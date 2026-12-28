@@ -156,6 +156,13 @@ export component TitleBar inherits Rectangle {
     in property <int> keyboard-menu: -1;
     in property <int> keyboard-token;
     callback open-settings();
+    /// Backward and Forward: undo and redo, beside the add-panel
+    /// button and before Export, as Kang marked them.
+    callback backward();
+    callback forward();
+    /// Reset the panel layout to the arrangement the editor opens
+    /// with. The project itself is untouched.
+    callback reset-layout();
     /// A view was picked from the add-panel list.
     callback add-pane(kind: PaneKind);
     callback export-clicked();
@@ -264,6 +271,27 @@ export component TitleBar inherits Rectangle {
         // it through. A seat's own corner button changes or closes that seat;
         // this is the only place a seat can be brought into existence, which
         // is why it lives on the window and not in a pane.
+        if !root.minimal && !root.covered: VerticalLayout {
+            alignment: center;
+            HeaderIconButton {
+                glyph: Glyph.undo;
+                clicked => { root.backward(); }
+            }
+        }
+        if !root.minimal && !root.covered: VerticalLayout {
+            alignment: center;
+            HeaderIconButton {
+                glyph: Glyph.redo;
+                clicked => { root.forward(); }
+            }
+        }
+        if !root.minimal && !root.covered: VerticalLayout {
+            alignment: center;
+            MenuLabel {
+                label: I18n.t("titleBar.resetLayout");
+                clicked => { root.reset-layout(); }
+            }
+        }
         if !root.minimal && !root.covered: VerticalLayout {
             alignment: center;
             AddPaneButton {

@@ -1,0 +1,437 @@
+diff --git a/src/crates/concat/src/panes/start.rs b/src/crates/concat/src/panes/start.rs
+index ba787d0..1a1b4d2 100644
+--- a/src/crates/concat/src/panes/start.rs
++++ b/src/crates/concat/src/panes/start.rs
+@@ -198,24 +198,33 @@ fn untitled() -> String {
+ /// Whether `name` is one this sheet made up rather than one somebody
+ /// typed: "Untitled project", or that with a number after it.
+ fn is_untitled(name: &str) -> bool {
+-    let untitled = untitled();
+     let name = name.trim();
+-    name.is_empty()
+-        || name == untitled.as_str()
+-        || name
+-            .strip_prefix(untitled.as_str())
+-            .and_then(|rest| rest.strip_prefix(' '))
+-            .is_some_and(|number| number.parse::<u32>().is_ok_and(|n| n >= 2))
++    if name.is_empty() {
++        return true;
++    }
++    // The pane may have been made before the interface language was
++    // applied, so the English made-up name counts too - otherwise it is
++    // kept as if typed and refused as "already exists" (Kang's bug:
++    // UI in Indonesian, folder "Untitled project" already there).
++    [untitled(), "Untitled project".to_owned()]
++        .iter()
++        .any(|untitled| {
++            name == untitled.as_str()
++                || name
++                    .strip_prefix(untitled.as_str())
++                    .and_then(|rest| rest.strip_prefix(' '))
++                    .is_some_and(|number| number.parse::<u32>().is_ok_and(|n| n >= 1))
++        })
+ }
+ 
+-/// The first of "Untitled project", "Untitled project 2", ... whose folder
++/// The first of "Untitled project", "Untitled project 1", ... whose folder
+ /// is not `taken`. A second new project in the same place used to be
+ /// refused as "already exists" until it was renamed by hand.
+ /// https://github.com/jub0t/Concat/issues/151
+ fn first_free_untitled(taken: impl Fn(&str) -> bool) -> String {
+     let untitled = untitled();
+     std::iter::once(untitled.clone())
+-        .chain((2..).map(|n| format!("{untitled} {n}")))
++        .chain((1..).map(|n| format!("{untitled} {n}")))
+         .find(|name| !taken(&projects::folder_name(name)))
+         .expect("the numbers do not run out")
+ }
+@@ -418,7 +427,10 @@ impl StartPane {
+     /// kept in `error`, where callers that check it still find it.
+     fn create(&mut self, studio: &mut Studio) {
+         let name = self.name.trim().to_owned();
+-        let name = if name.is_empty() {
++        // A made-up name is re-checked here, not only when composing:
++        // every direct-entry path (card, tiles, dropped media) lands in
++        // this function, and the folder may have appeared since.
++        let name = if is_untitled(&name) {
+             self.free_untitled()
+         } else {
+             name
+@@ -452,6 +464,12 @@ impl StartPane {
+                 }
+             }
+             Err(error) => {
++                // The host's refusal is English; say it in the
++                // interface's language when that is what happened.
++                let error = match error.strip_prefix("a GASKAN project already exists at ") {
++                    Some(path) => tf("start.projectAlreadyExists", &[path]),
++                    None => error,
++                };
+                 studio.notify(&error, true);
+                 self.error = error;
+             }
+@@ -635,12 +653,12 @@ mod tests {
+         // reads it: another test may choose a language at any moment.
+         let _english = crate::i18n::language_lock();
+         assert_eq!(first_free_untitled(|_| false), "Untitled project");
+-        let taken = ["Untitled project", "Untitled project 2"];
++        let taken = ["Untitled project", "Untitled project 1"];
+         assert_eq!(
+             first_free_untitled(|folder| taken.contains(&folder)),
+-            "Untitled project 3"
++            "Untitled project 2"
+         );
+-        let taken = ["Untitled project 2"];
++        let taken = ["Untitled project 1"];
+         assert_eq!(
+             first_free_untitled(|folder| taken.contains(&folder)),
+             "Untitled project"
+@@ -714,6 +732,7 @@ mod tests {
+             "",
+             "  ",
+             "Untitled project",
++            "Untitled project 1",
+             "Untitled project 2",
+             "Untitled project 41",
+         ] {
+@@ -721,7 +740,6 @@ mod tests {
+         }
+         for name in [
+             "My film",
+-            "Untitled project 1",
+             "Untitled project two",
+             "Untitled projects",
+             "Untitled project 2 final",
+@@ -741,7 +759,7 @@ mod tests {
+             location: root.to_string_lossy().into_owned(),
+             ..StartPane::default()
+         };
+-        assert_eq!(pane.free_untitled(), "Untitled project 2");
++        assert_eq!(pane.free_untitled(), "Untitled project 1");
+         let _ = std::fs::remove_dir_all(&root);
+     }
+ }
+diff --git a/src/crates/concat/locales/ar.json b/src/crates/concat/locales/ar.json
+index e6e5163..95d8cc3 100644
+--- a/src/crates/concat/locales/ar.json
++++ b/src/crates/concat/locales/ar.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "ستُضاف الملفات المُفلَتة ({0}) إلى هذا المشروع عند إنشائه.",
+   "start.droppedOneFile": "سيُضاف الملف المُفلَت إلى هذا المشروع عند إنشائه.",
+   "start.folderMissing": "لم يعد {0} موجودًا: ربما فُصل محرك الأقراص، أو نُقل المجلد أو حُذف.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "المجلد غير موجود",
+   "start.importCapcut": "استيراد من CapCut",
+   "start.keyboardShortcuts": "اختصارات لوحة المفاتيح",
+diff --git a/src/crates/concat/locales/az.json b/src/crates/concat/locales/az.json
+index 362db6a..0ff3be8 100644
+--- a/src/crates/concat/locales/az.json
++++ b/src/crates/concat/locales/az.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} buraxılmış fayl layihə yaradılanda ona daxil edilir.",
+   "start.droppedOneFile": "Buraxılmış fayl layihə yaradılanda ona daxil edilir.",
+   "start.folderMissing": "{0} artıq orada deyil: diski çıxarılmış ola bilər, ya da qovluq köçürülüb və ya silinib.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Qovluq tapılmadı",
+   "start.importCapcut": "CapCut-dan idxal et",
+   "start.keyboardShortcuts": "Klaviatura qısayolları",
+diff --git a/src/crates/concat/locales/bn.json b/src/crates/concat/locales/bn.json
+index 6a1ee9c..1028600 100644
+--- a/src/crates/concat/locales/bn.json
++++ b/src/crates/concat/locales/bn.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "ছেড়ে দেওয়া {0}টি ফাইল প্রকল্প তৈরি হলে এতে যুক্ত হবে।",
+   "start.droppedOneFile": "ছেড়ে দেওয়া ফাইলটি প্রকল্প তৈরি হলে এতে যুক্ত হবে।",
+   "start.folderMissing": "{0} আর সেখানে নেই: হয়তো এর ড্রাইভ খুলে ফেলা হয়েছে, অথবা ফোল্ডারটি সরানো বা মুছে ফেলা হয়েছে।",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "ফোল্ডার পাওয়া যায়নি",
+   "start.importCapcut": "CapCut থেকে ইমপোর্ট",
+   "start.keyboardShortcuts": "কিবোর্ড শর্টকাট",
+diff --git a/src/crates/concat/locales/de.json b/src/crates/concat/locales/de.json
+index b4ee9ba..f70c904 100644
+--- a/src/crates/concat/locales/de.json
++++ b/src/crates/concat/locales/de.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} abgelegte Dateien kommen in dieses Projekt, sobald es erstellt ist.",
+   "start.droppedOneFile": "Die abgelegte Datei kommt in dieses Projekt, sobald es erstellt ist.",
+   "start.folderMissing": "{0} ist nicht mehr da: Das Laufwerk ist vielleicht nicht angeschlossen, oder der Ordner wurde verschoben oder gelöscht.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Ordner nicht gefunden",
+   "start.importCapcut": "Aus CapCut importieren",
+   "start.keyboardShortcuts": "Tastenkürzel",
+diff --git a/src/crates/concat/locales/en.json b/src/crates/concat/locales/en.json
+index f6b4e33..97f2acb 100644
+--- a/src/crates/concat/locales/en.json
++++ b/src/crates/concat/locales/en.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} dropped files go into this project when it is made.",
+   "start.droppedOneFile": "The dropped file goes into this project when it is made.",
+   "start.folderMissing": "{0} is not there any more: its drive may be unplugged, or the folder was moved or deleted.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Folder not found",
+   "start.importCapcut": "Import from CapCut",
+   "start.keyboardShortcuts": "Keyboard shortcuts",
+diff --git a/src/crates/concat/locales/es.json b/src/crates/concat/locales/es.json
+index ec4b1d3..adc62a5 100644
+--- a/src/crates/concat/locales/es.json
++++ b/src/crates/concat/locales/es.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Los {0} archivos soltados se añadirán a este proyecto cuando se cree.",
+   "start.droppedOneFile": "El archivo soltado se añadirá a este proyecto cuando se cree.",
+   "start.folderMissing": "{0} ya no está: puede que su unidad esté desconectada, o que la carpeta se haya movido o eliminado.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Carpeta no encontrada",
+   "start.importCapcut": "Importar de CapCut",
+   "start.keyboardShortcuts": "Atajos de teclado",
+diff --git a/src/crates/concat/locales/fa.json b/src/crates/concat/locales/fa.json
+index 9ff8921..ded0a5f 100644
+--- a/src/crates/concat/locales/fa.json
++++ b/src/crates/concat/locales/fa.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} فایل رهاشده پس از ساخته شدن این پروژه به آن اضافه می‌شوند.",
+   "start.droppedOneFile": "فایل رهاشده پس از ساخته شدن این پروژه به آن اضافه می‌شود.",
+   "start.folderMissing": "{0} دیگر آنجا نیست: شاید درایو آن جدا شده باشد، یا پوشه جابه‌جا یا حذف شده است.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "پوشه پیدا نشد",
+   "start.importCapcut": "وارد کردن از CapCut",
+   "start.keyboardShortcuts": "میان‌برهای صفحه‌کلید",
+diff --git a/src/crates/concat/locales/fr.json b/src/crates/concat/locales/fr.json
+index c02e73a..74bad39 100644
+--- a/src/crates/concat/locales/fr.json
++++ b/src/crates/concat/locales/fr.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Les {0} fichiers déposés iront dans ce projet à sa création.",
+   "start.droppedOneFile": "Le fichier déposé ira dans ce projet à sa création.",
+   "start.folderMissing": "{0} n'est plus là : son disque est peut-être débranché, ou le dossier a été déplacé ou supprimé.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Dossier introuvable",
+   "start.importCapcut": "Importer depuis CapCut",
+   "start.keyboardShortcuts": "Raccourcis clavier",
+diff --git a/src/crates/concat/locales/he.json b/src/crates/concat/locales/he.json
+index a07f6a4..edf71d4 100644
+--- a/src/crates/concat/locales/he.json
++++ b/src/crates/concat/locales/he.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} הקבצים שנגררו ייכנסו לפרויקט הזה כשייווצר.",
+   "start.droppedOneFile": "הקובץ שנגרר ייכנס לפרויקט הזה כשייווצר.",
+   "start.folderMissing": "{0} כבר לא שם: ייתכן שהכונן מנותק, או שהתיקייה הועברה או נמחקה.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "התיקייה לא נמצאה",
+   "start.importCapcut": "ייבוא מ-CapCut",
+   "start.keyboardShortcuts": "קיצורי מקשים",
+diff --git a/src/crates/concat/locales/hi.json b/src/crates/concat/locales/hi.json
+index bfbbfed..5bb513e 100644
+--- a/src/crates/concat/locales/hi.json
++++ b/src/crates/concat/locales/hi.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "छोड़ी गई {0} फ़ाइलें प्रोजेक्ट बनने पर उसमें जुड़ जाएंगी।",
+   "start.droppedOneFile": "छोड़ी गई फ़ाइल प्रोजेक्ट बनने पर उसमें जुड़ जाएगी।",
+   "start.folderMissing": "{0} अब वहां नहीं है: शायद उसकी ड्राइव निकाल दी गई है, या फ़ोल्डर को कहीं और ले जाया गया या मिटा दिया गया है।",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "फ़ोल्डर नहीं मिला",
+   "start.importCapcut": "CapCut से इम्पोर्ट करें",
+   "start.keyboardShortcuts": "कीबोर्ड शॉर्टकट",
+diff --git a/src/crates/concat/locales/hr.json b/src/crates/concat/locales/hr.json
+index 4f688d0..226bef9 100644
+--- a/src/crates/concat/locales/hr.json
++++ b/src/crates/concat/locales/hr.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Ispuštene datoteke ({0}) ući će u ovaj projekt kad se stvori.",
+   "start.droppedOneFile": "Ispuštena datoteka ući će u ovaj projekt kad se stvori.",
+   "start.folderMissing": "{0} više nije ondje: disk je možda isključen, ili je mapa premještena ili izbrisana.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Mapa nije pronađena",
+   "start.importCapcut": "Uvezi iz CapCuta",
+   "start.keyboardShortcuts": "Tipkovnički prečaci",
+diff --git a/src/crates/concat/locales/hu.json b/src/crates/concat/locales/hu.json
+index 90ef698..b35ec86 100644
+--- a/src/crates/concat/locales/hu.json
++++ b/src/crates/concat/locales/hu.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} behúzott fájl kerül ebbe a projektbe, amikor elkészül.",
+   "start.droppedOneFile": "A behúzott fájl ebbe a projektbe kerül, amikor elkészül.",
+   "start.folderMissing": "{0} már nincs ott: lehet, hogy a meghajtója nincs csatlakoztatva, vagy a mappát áthelyezték vagy törölték.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "A mappa nem található",
+   "start.importCapcut": "Importálás CapCutból",
+   "start.keyboardShortcuts": "Billentyűparancsok",
+diff --git a/src/crates/concat/locales/id.json b/src/crates/concat/locales/id.json
+index 5562451..7649eab 100644
+--- a/src/crates/concat/locales/id.json
++++ b/src/crates/concat/locales/id.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} file yang dilepas akan masuk ke proyek ini saat dibuat.",
+   "start.droppedOneFile": "File yang dilepas akan masuk ke proyek ini saat dibuat.",
+   "start.folderMissing": "{0} sudah tidak ada: drive-nya mungkin dicabut, atau folder telah dipindahkan atau dihapus.",
++  "start.projectAlreadyExists": "Project GASKAN sudah ada di {0}",
+   "start.folderNotFound": "Folder tidak ditemukan",
+   "start.importCapcut": "Impor dari CapCut",
+   "start.keyboardShortcuts": "Pintasan keyboard",
+diff --git a/src/crates/concat/locales/it.json b/src/crates/concat/locales/it.json
+index 33d5352..b678fc7 100644
+--- a/src/crates/concat/locales/it.json
++++ b/src/crates/concat/locales/it.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "I {0} file rilasciati finiranno in questo progetto quando verrà creato.",
+   "start.droppedOneFile": "Il file rilasciato finirà in questo progetto quando verrà creato.",
+   "start.folderMissing": "{0} non c'è più: forse l'unità è scollegata, oppure la cartella è stata spostata o eliminata.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Cartella non trovata",
+   "start.importCapcut": "Importa da CapCut",
+   "start.keyboardShortcuts": "Scorciatoie da tastiera",
+diff --git a/src/crates/concat/locales/ja.json b/src/crates/concat/locales/ja.json
+index 5a79d1b..38ff4ac 100644
+--- a/src/crates/concat/locales/ja.json
++++ b/src/crates/concat/locales/ja.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "ドロップした {0} 個のファイルは、プロジェクトの作成時に追加されます。",
+   "start.droppedOneFile": "ドロップしたファイルは、プロジェクトの作成時に追加されます。",
+   "start.folderMissing": "{0} はもうありません。ドライブが外されたか、フォルダーが移動または削除された可能性があります。",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "フォルダーが見つかりません",
+   "start.importCapcut": "CapCut から読み込む",
+   "start.keyboardShortcuts": "キーボードショートカット",
+diff --git a/src/crates/concat/locales/ko.json b/src/crates/concat/locales/ko.json
+index f6a59fc..57cb56e 100644
+--- a/src/crates/concat/locales/ko.json
++++ b/src/crates/concat/locales/ko.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "놓은 파일 {0}개는 프로젝트를 만들 때 추가됩니다.",
+   "start.droppedOneFile": "놓은 파일은 프로젝트를 만들 때 추가됩니다.",
+   "start.folderMissing": "{0}이(가) 더 이상 없습니다. 드라이브가 분리되었거나 폴더가 이동 또는 삭제되었을 수 있습니다.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "폴더를 찾을 수 없음",
+   "start.importCapcut": "CapCut에서 가져오기",
+   "start.keyboardShortcuts": "키보드 단축키",
+diff --git a/src/crates/concat/locales/nl.json b/src/crates/concat/locales/nl.json
+index a438eda..84141cf 100644
+--- a/src/crates/concat/locales/nl.json
++++ b/src/crates/concat/locales/nl.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} neergezette bestanden gaan in dit project zodra het is gemaakt.",
+   "start.droppedOneFile": "Het neergezette bestand gaat in dit project zodra het is gemaakt.",
+   "start.folderMissing": "{0} is er niet meer: de schijf is misschien losgekoppeld, of de map is verplaatst of verwijderd.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Map niet gevonden",
+   "start.importCapcut": "Importeren uit CapCut",
+   "start.keyboardShortcuts": "Sneltoetsen",
+diff --git a/src/crates/concat/locales/pl.json b/src/crates/concat/locales/pl.json
+index 2721ca2..07b7a7a 100644
+--- a/src/crates/concat/locales/pl.json
++++ b/src/crates/concat/locales/pl.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Upuszczone pliki ({0}) trafią do tego projektu po jego utworzeniu.",
+   "start.droppedOneFile": "Upuszczony plik trafi do tego projektu po jego utworzeniu.",
+   "start.folderMissing": "{0} już tam nie ma: dysk może być odłączony albo folder został przeniesiony lub usunięty.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Nie znaleziono folderu",
+   "start.importCapcut": "Importuj z CapCut",
+   "start.keyboardShortcuts": "Skróty klawiszowe",
+diff --git a/src/crates/concat/locales/pt-BR.json b/src/crates/concat/locales/pt-BR.json
+index 1d6560e..d2921b3 100644
+--- a/src/crates/concat/locales/pt-BR.json
++++ b/src/crates/concat/locales/pt-BR.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Os {0} arquivos soltos vão para este projeto quando ele for criado.",
+   "start.droppedOneFile": "O arquivo solto vai para este projeto quando ele for criado.",
+   "start.folderMissing": "{0} não está mais lá: a unidade pode estar desconectada, ou a pasta foi movida ou excluída.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Pasta não encontrada",
+   "start.importCapcut": "Importar do CapCut",
+   "start.keyboardShortcuts": "Atalhos de teclado",
+diff --git a/src/crates/concat/locales/ru.json b/src/crates/concat/locales/ru.json
+index 93b6d62..8893162 100644
+--- a/src/crates/concat/locales/ru.json
++++ b/src/crates/concat/locales/ru.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Перетащенные файлы ({0}) попадут в этот проект после его создания.",
+   "start.droppedOneFile": "Перетащенный файл попадёт в этот проект после его создания.",
+   "start.folderMissing": "{0} больше нет: возможно, диск отключён, или папку переместили или удалили.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Папка не найдена",
+   "start.importCapcut": "Импорт из CapCut",
+   "start.keyboardShortcuts": "Горячие клавиши",
+diff --git a/src/crates/concat/locales/th.json b/src/crates/concat/locales/th.json
+index 7acef3f..2763911 100644
+--- a/src/crates/concat/locales/th.json
++++ b/src/crates/concat/locales/th.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "ไฟล์ที่วางไว้ {0} ไฟล์จะถูกเพิ่มในโปรเจกต์นี้เมื่อสร้างเสร็จ",
+   "start.droppedOneFile": "ไฟล์ที่วางไว้จะถูกเพิ่มในโปรเจกต์นี้เมื่อสร้างเสร็จ",
+   "start.folderMissing": "{0} ไม่อยู่ที่นั่นแล้ว: ไดรฟ์อาจถูกถอดออก หรือโฟลเดอร์ถูกย้ายหรือลบไปแล้ว",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "ไม่พบโฟลเดอร์",
+   "start.importCapcut": "นำเข้าจาก CapCut",
+   "start.keyboardShortcuts": "แป้นพิมพ์ลัด",
+diff --git a/src/crates/concat/locales/tr.json b/src/crates/concat/locales/tr.json
+index 63385de..12a9dc0 100644
+--- a/src/crates/concat/locales/tr.json
++++ b/src/crates/concat/locales/tr.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Bırakılan {0} dosya, proje oluşturulduğunda bu projeye eklenir.",
+   "start.droppedOneFile": "Bırakılan dosya, proje oluşturulduğunda bu projeye eklenir.",
+   "start.folderMissing": "{0} artık orada değil: sürücüsü çıkarılmış olabilir ya da klasör taşınmış veya silinmiş.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Klasör bulunamadı",
+   "start.importCapcut": "CapCut'tan içe aktar",
+   "start.keyboardShortcuts": "Klavye kısayolları",
+diff --git a/src/crates/concat/locales/uk.json b/src/crates/concat/locales/uk.json
+index 0f594e9..17c465d 100644
+--- a/src/crates/concat/locales/uk.json
++++ b/src/crates/concat/locales/uk.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "Перетягнуті файли ({0}) потраплять у цей проєкт після його створення.",
+   "start.droppedOneFile": "Перетягнутий файл потрапить у цей проєкт після його створення.",
+   "start.folderMissing": "{0} більше немає: можливо, диск від’єднано, або папку переміщено чи видалено.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Папку не знайдено",
+   "start.importCapcut": "Імпорт із CapCut",
+   "start.keyboardShortcuts": "Гарячі клавіші",
+diff --git a/src/crates/concat/locales/ur.json b/src/crates/concat/locales/ur.json
+index d543367..42b254d 100644
+--- a/src/crates/concat/locales/ur.json
++++ b/src/crates/concat/locales/ur.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "چھوڑی گئی {0} فائلیں پروجیکٹ بننے پر اس میں شامل ہو جائیں گی۔",
+   "start.droppedOneFile": "چھوڑی گئی فائل پروجیکٹ بننے پر اس میں شامل ہو جائے گی۔",
+   "start.folderMissing": "{0} اب وہاں نہیں ہے: شاید اس کی ڈرائیو نکال دی گئی ہے، یا فولڈر منتقل یا حذف کر دیا گیا۔",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "فولڈر نہیں ملا",
+   "start.importCapcut": "CapCut سے امپورٹ کریں",
+   "start.keyboardShortcuts": "کی بورڈ شارٹ کٹس",
+diff --git a/src/crates/concat/locales/vi.json b/src/crates/concat/locales/vi.json
+index 5e84e76..f76cead 100644
+--- a/src/crates/concat/locales/vi.json
++++ b/src/crates/concat/locales/vi.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "{0} tệp đã thả sẽ được đưa vào dự án này khi tạo xong.",
+   "start.droppedOneFile": "Tệp đã thả sẽ được đưa vào dự án này khi tạo xong.",
+   "start.folderMissing": "{0} không còn ở đó: có thể ổ đĩa đã bị rút, hoặc thư mục đã bị di chuyển hay xóa.",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "Không tìm thấy thư mục",
+   "start.importCapcut": "Nhập từ CapCut",
+   "start.keyboardShortcuts": "Phím tắt",
+diff --git a/src/crates/concat/locales/zh-Hans.json b/src/crates/concat/locales/zh-Hans.json
+index 2d6165e..56fc66b 100644
+--- a/src/crates/concat/locales/zh-Hans.json
++++ b/src/crates/concat/locales/zh-Hans.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "拖放的 {0} 个文件将在项目创建时加入其中。",
+   "start.droppedOneFile": "拖放的文件将在项目创建时加入其中。",
+   "start.folderMissing": "{0} 已不在原处：所在驱动器可能已拔出，或文件夹已被移动或删除。",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "找不到文件夹",
+   "start.importCapcut": "从 CapCut 导入",
+   "start.keyboardShortcuts": "键盘快捷键",
+diff --git a/src/crates/concat/locales/zh-TW.json b/src/crates/concat/locales/zh-TW.json
+index eb042a7..cfc9183 100644
+--- a/src/crates/concat/locales/zh-TW.json
++++ b/src/crates/concat/locales/zh-TW.json
+@@ -957,6 +957,7 @@
+   "start.droppedFiles": "拖放的 {0} 個檔案會在專案建立時加入其中。",
+   "start.droppedOneFile": "拖放的檔案會在專案建立時加入其中。",
+   "start.folderMissing": "{0} 已不在原處：所在磁碟機可能已拔除，或資料夾已被移動或刪除。",
++  "start.projectAlreadyExists": "A GASKAN project already exists at {0}",
+   "start.folderNotFound": "找不到資料夾",
+   "start.importCapcut": "從 CapCut 匯入",
+   "start.keyboardShortcuts": "鍵盤快速鍵",

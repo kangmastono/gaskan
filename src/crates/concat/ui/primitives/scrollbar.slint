@@ -108,6 +108,10 @@ export component ThinHScrollbar inherits Rectangle {
     in property <length> offset;
     in property <length> min-thumb: 24px;
     in property <float> max-thumb: 1.0;
+    /// The thumb's colour; the timeline's bar is light yellow, as
+    /// Kang asked, the rest keep the hairline colour.
+    in property <color> thumb-color: Theme.line-strong;
+    in property <color> thumb-hover-color: Theme.fg-dim;
 
     callback scrolled(offset: length);
 
@@ -132,7 +136,8 @@ export component ThinHScrollbar inherits Rectangle {
         width: root.thumb-w;
         height: (grab.pressed || grab.has-hover) ? 8px : 5px;
         border-radius: self.height / 2;
-        background: (grab.pressed || grab.has-hover) ? Theme.fg-dim : Theme.line-strong;
+        background: (grab.pressed || grab.has-hover)
+            ? root.thumb-hover-color : root.thumb-color;
 
         animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
     }

@@ -18,6 +18,9 @@ avutil-*.dll                   any
 postproc-*.dll                 any
 swresample-*.dll               any
 swscale-*.dll                  any
+# The bundled ffmpeg program (Record's screen capture): it picks
+# its SIMD by av_get_cpu_flags like the libraries above.
+ffmpeg.exe                     any
 libavcodec.so*                 any
 libavdevice.so*                any
 libavfilter.so*                any

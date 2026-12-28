@@ -48,6 +48,7 @@ pub enum ExportMsg {
     /// The sheet is dismissed.
     Close,
     NameEdited(String),
+    ResolutionChanged(i32),
     RateChanged(i32),
     CodecChanged(i32),
     TenBitChanged(bool),
@@ -115,7 +116,7 @@ impl Default for ExportPane {
             open: false,
             name: "Untitled".into(),
             folder: home_folder("Movies"),
-            resolution: 2,
+            resolution: 1,
             rate: 0,
             custom: false,
             codec: 0,
@@ -144,16 +145,20 @@ impl ExportPane {
                 self.open = true;
                 self.phase = ExportPhase::Idle;
                 self.message.clear();
-                // The timeline's own size: the one rung that can be picked;
-                // and its own rate, first on the rate list. Destination
+                // 720 by default, as Kang asked; the other rungs are
+                // his to pick. Its own rate, first on the rate list.
+                // Destination
                 // folder is set when the project opens (#750 / #836): the
                 // project folder, or a Browse pick remembered for it.
-                self.resolution = Self::own_rung(studio);
+                self.resolution = 1;
                 self.rate = 0;
                 self.follow_canvas(studio);
             }
             ExportMsg::Close => self.open = false,
             ExportMsg::NameEdited(name) => self.name = name,
+            ExportMsg::ResolutionChanged(index) => {
+                self.resolution = (index.max(0) as usize).min(Self::ladder(studio).len() - 1);
+            }
             ExportMsg::RateChanged(index) => {
                 self.rate = (index.max(0) as usize).min(Self::rates(studio).len() - 1);
             }
@@ -256,17 +261,23 @@ impl ExportPane {
         }
     }
 
-    /// The resolution ladder for this project: the standard short sides,
-    /// with the project's own among them where it is not already - a
-    /// custom frame has its own rung - from largest to smallest.
-    fn ladder(studio: &Studio) -> Vec<u32> {
-        let mut rungs: Vec<u32> = EXPORT_SHORT_SIDES.to_vec();
-        let own = Self::own_short(studio);
-        if !rungs.contains(&own) {
-            rungs.push(own);
+    /// The resolution ladder the sheet offers: 480, 720, 1080, 2K and
+    /// 4K as the frame's short side, in that order. The long side
+    /// follows the project's aspect, so a 9:16 edit at 720 is
+    /// 720 x 1280 and a 16:9 one is 1280 x 720.
+    fn ladder(_studio: &Studio) -> Vec<u32> {
+        EXPORT_SHORT_SIDES.to_vec()
+    }
+
+    /// A rung as the sheet names it: "480p", "720p", "1080p", "2K", "4K".
+    fn rung_name(short: u32) -> &'static str {
+        match short {
+            1440 => "2K",
+            2160 => "4K",
+            480 => "480p",
+            720 => "720p",
+            _ => "1080p",
         }
-        rungs.sort_unstable_by(|a, b| b.cmp(a));
-        rungs
     }
 
     /// The rates the sheet offers: the timeline's own first - what it is
@@ -307,23 +318,6 @@ impl ExportPane {
             }
         };
         format!("{name} fps")
-    }
-
-    /// The project's short side, in pixels.
-    fn own_short(studio: &Studio) -> u32 {
-        let (width, height) = studio.output_size();
-        width.min(height).max(2)
-    }
-
-    /// The rung of the ladder that is the project's own size: the one
-    /// the sheet lets be picked, since an edit exports at the size it was
-    /// cut at. https://github.com/jub0t/Concat/issues/109
-    fn own_rung(studio: &Studio) -> usize {
-        let own = Self::own_short(studio);
-        Self::ladder(studio)
-            .iter()
-            .position(|rung| *rung == own)
-            .unwrap_or(0)
     }
 
     /// `short` scaled along the project's aspect and rounded to even
@@ -687,7 +681,7 @@ impl ExportPane {
                     .iter()
                     .map(|rung| {
                         let (width, height) = Self::frame_for(studio, *rung);
-                        format!("{width} × {height}").into()
+                        format!("{} · {width} × {height}", Self::rung_name(*rung)).into()
                     })
                     .collect();
                 ModelRc::new(VecModel::from(sizes))
@@ -940,6 +934,16 @@ mod tests {
         ] {
             assert_eq!(file_name(bad), None, "{bad:?}");
         }
+    }
+
+    /// The sheet offers 480, 720, 1080, 2K and 4K, opening on 720.
+    #[test]
+    fn the_resolution_ladder_is_kangs_five() {
+        assert_eq!(EXPORT_SHORT_SIDES, [480, 720, 1080, 1440, 2160]);
+        assert_eq!(ExportPane::default().resolution, 1);
+        assert_eq!(ExportPane::rung_name(480), "480p");
+        assert_eq!(ExportPane::rung_name(1440), "2K");
+        assert_eq!(ExportPane::rung_name(2160), "4K");
     }
 
     /// The timeline's rate leads the list and is not offered twice; the

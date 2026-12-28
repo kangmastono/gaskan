@@ -46,6 +46,16 @@ struct Params {
     hold_count: f32,
     hold0_x: f32, hold0_y: f32,
     hold1_x: f32, hold1_y: f32,
+    hold2_x: f32, hold2_y: f32,
+    hold3_x: f32, hold3_y: f32,
+    hold4_x: f32, hold4_y: f32,
+    hold5_x: f32, hold5_y: f32,
+    hold6_x: f32, hold6_y: f32,
+    hold7_x: f32, hold7_y: f32,
+    hold8_x: f32, hold8_y: f32,
+    hold9_x: f32, hold9_y: f32,
+    hold10_x: f32, hold10_y: f32,
+    hold11_x: f32, hold11_y: f32,
 }
 
 const G_TAU: f32 = 6.28318531;
@@ -357,16 +367,57 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     var treated = sample(g_mirror(suv));
     treated = vec4<f32>(mix(treated.rgb, overlay, clamp(overlay_a, 0.0, 1.0)) + glow_add,
                         base.a);
-    // Titik tahan (oranye): gerakan diredam di dekatnya, jadi bagian
-    // itu tetap diam sementara sisanya bergerak.
+    // Titik tahan (oranye): gerakan diredam sampai nol tepat di
+    // titiknya, jadi bidang itu terkunci diam sementara sisanya
+    // bergerak. Tiap klik Jangkar menambah satu, sampai 12.
     var hold = 1.0;
     if (params.hold_count >= 1.0) {
         let d0 = length((uv - vec2<f32>(params.hold0_x, params.hold0_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.02, 0.22, d0));
+        hold = min(hold, smoothstep(0.0, 0.18, d0));
     }
     if (params.hold_count >= 2.0) {
         let d1 = length((uv - vec2<f32>(params.hold1_x, params.hold1_y) / 100.0) * vec2<f32>(aspect, 1.0));
-        hold = min(hold, smoothstep(0.02, 0.22, d1));
+        hold = min(hold, smoothstep(0.0, 0.18, d1));
+    }
+    if (params.hold_count >= 3.0) {
+        let d2 = length((uv - vec2<f32>(params.hold2_x, params.hold2_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d2));
+    }
+    if (params.hold_count >= 4.0) {
+        let d3 = length((uv - vec2<f32>(params.hold3_x, params.hold3_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d3));
+    }
+    if (params.hold_count >= 5.0) {
+        let d4 = length((uv - vec2<f32>(params.hold4_x, params.hold4_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d4));
+    }
+    if (params.hold_count >= 6.0) {
+        let d5 = length((uv - vec2<f32>(params.hold5_x, params.hold5_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d5));
+    }
+    if (params.hold_count >= 7.0) {
+        let d6 = length((uv - vec2<f32>(params.hold6_x, params.hold6_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d6));
+    }
+    if (params.hold_count >= 8.0) {
+        let d7 = length((uv - vec2<f32>(params.hold7_x, params.hold7_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d7));
+    }
+    if (params.hold_count >= 9.0) {
+        let d8 = length((uv - vec2<f32>(params.hold8_x, params.hold8_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d8));
+    }
+    if (params.hold_count >= 10.0) {
+        let d9 = length((uv - vec2<f32>(params.hold9_x, params.hold9_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d9));
+    }
+    if (params.hold_count >= 11.0) {
+        let d10 = length((uv - vec2<f32>(params.hold10_x, params.hold10_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d10));
+    }
+    if (params.hold_count >= 12.0) {
+        let d11 = length((uv - vec2<f32>(params.hold11_x, params.hold11_y) / 100.0) * vec2<f32>(aspect, 1.0));
+        hold = min(hold, smoothstep(0.0, 0.18, d11));
     }
     return mix(base, treated, cov * hold);
 }

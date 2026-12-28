@@ -4,7 +4,7 @@
 // Rainbow Flowers: two psychedelic flowers on stems, drawn by the
 // shader - petals graded round the rainbow, swaying gently.
 
-struct Params { size: f32 }
+struct Params { size: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
 
 fn ghash(n: f32) -> f32 {
     return fract(sin(n * 127.1) * 43758.5453);
@@ -54,8 +54,18 @@ fn flower(p: vec2<f32>, centre: vec2<f32>, radius: f32, spin: f32) -> vec4<f32> 
     return vec4<f32>(from_display(ink), edge);
 }
 
-fn effect(uv: vec2<f32>) -> vec4<f32> {
-    let c = sample(uv);
+fn effect(uv0: vec2<f32>) -> vec4<f32> {
+    let c = sample(uv0);
+    // The sticker's place on the frame, dragged and resized on the
+    // monitor: outside its box the picture passes through, inside
+    // the drawing is made in the box's own coordinates.
+    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
+    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
+        vec2<f32>(0.05), vec2<f32>(4.0));
+    if (any(abs(uv0 - centre) > zoom * 0.5)) {
+        return c;
+    }
+    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
     let aspect = frame.size.x / max(frame.size.y, 1.0);
     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5);
     let t = max(frame.clip_time, 0.0);

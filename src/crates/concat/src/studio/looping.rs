@@ -26,6 +26,9 @@ pub const OVERLAY_ID: &str = "gaskan.overlay";
 const MAX_SHAPES: usize = 6;
 /// How many lamp points the package's parameters hold.
 const MAX_LAMPS: usize = 6;
+/// How many hold points the package's parameters hold: every click
+/// of the Jangkar tool adds one, up to this many.
+const MAX_HOLDS: usize = 12;
 
 /// One mask shape: kind 1 ellipse add, 2 box add, 3 ellipse subtract,
 /// 4 box subtract; centre and size as percents of the picture.
@@ -39,7 +42,7 @@ pub struct LoopShape {
 }
 
 /// The geometry the Mask Objek tools edit: shapes, lamp points, the
-/// anchor (yellow) and up to two hold points (orange).
+/// anchor (yellow) and up to twelve hold points (orange).
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct LoopGeometry {
     pub shapes: Vec<LoopShape>,
@@ -324,7 +327,78 @@ impl Studio {
         self.loop_state.redo.clear();
     }
 
-    /// A pointer event on the preview overlay, in picture percents.
+    /// The selected clip's footprint: where its fitted picture lands
+    /// in the output frame. The loop shader works in the picture's
+    /// own percents, so a click on the stage - a frame percent -
+    /// must be carried into the picture before it is stored, or the
+    /// point lands beside the thing clicked whenever the picture
+    /// does not fill the frame (a 16:9 still in a 9:16 edit, a
+    /// scaled or turned clip). That was Kang's "titik meleset".
+    fn loop_footprint(&self) -> Option<Footprint> {
+        let id = self.loop_clip()?;
+        let clip = self.clip(&id)?;
+        Some(self.footprint(clip))
+    }
+
+    /// A stage fraction as picture percents, unclamped: the inverse
+    /// of the footprint, turn undone first.
+    fn loop_from_stage(&self, x: f64, y: f64) -> (f64, f64) {
+        let Some(footprint) = self.loop_footprint() else {
+            return (x * 100.0, y * 100.0);
+        };
+        let (width, height) = self.output_size();
+        let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
+        let dx = (x - footprint.cx) * width;
+        let dy = (y - footprint.cy) * height;
+        let (sin, cos) = footprint.rotation.to_radians().sin_cos();
+        let along = dx * cos + dy * sin;
+        let down = -dx * sin + dy * cos;
+        (
+            (along / (footprint.w * width).max(1e-6) + 0.5) * 100.0,
+            (down / (footprint.h * height).max(1e-6) + 0.5) * 100.0,
+        )
+    }
+
+    /// A picture percent as a stage percent, for the overlay: the
+    /// footprint applied, so a stored point is drawn where the
+    /// shader holds it.
+    fn loop_to_stage(&self, point: (f64, f64)) -> (f64, f64) {
+        let Some(footprint) = self.loop_footprint() else {
+            return point;
+        };
+        let (width, height) = self.output_size();
+        let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
+        let along = (point.0 / 100.0 - 0.5) * footprint.w * width;
+        let down = (point.1 / 100.0 - 0.5) * footprint.h * height;
+        let (sin, cos) = footprint.rotation.to_radians().sin_cos();
+        (
+            (footprint.cx + (along * cos - down * sin) / width) * 100.0,
+            (footprint.cy + (along * sin + down * cos) / height) * 100.0,
+        )
+    }
+
+    /// A mask shape carried to the stage for drawing: centre through
+    /// the footprint, size scaled by it. A turned picture's ellipse
+    /// is drawn unturned; the centre, which is what a click aims
+    /// at, is exact either way.
+    fn loop_shape_on_stage(&self, shape: &LoopShape) -> LoopShape {
+        let (x, y) = self.loop_to_stage((shape.x, shape.y));
+        let (w, h) = self
+            .loop_footprint()
+            .map_or((shape.w, shape.h), |footprint| {
+                (shape.w * footprint.w, shape.h * footprint.h)
+            });
+        LoopShape {
+            kind: shape.kind,
+            x,
+            y,
+            w,
+            h,
+        }
+    }
+
+    /// A pointer event on the preview overlay. `x`/`y` are stage
+    /// fractions; the geometry is stored in picture percents.
     /// `kind`: 0 down, 1 drag, 2 up.
     pub fn loop_pointer(&mut self, kind: i32, x: f32, y: f32) {
         if !self.loop_state.active || self.loop_state.previewing {
@@ -335,10 +409,15 @@ impl Studio {
             // page stayed open.
             self.loop_load();
         }
-        let point = (
-            clamp_pct(f64::from(x) * 100.0),
-            clamp_pct(f64::from(y) * 100.0),
-        );
+        let raw = self.loop_from_stage(f64::from(x), f64::from(y));
+        // A lamp or anchor click outside the picture itself - in
+        // the letterbox beside it - places nothing, rather than a
+        // point clamped to the picture's edge.
+        let outside = !(0.0..=100.0).contains(&raw.0) || !(0.0..=100.0).contains(&raw.1);
+        if kind == 0 && matches!(self.loop_state.tool, 7 | 8) && outside {
+            return;
+        }
+        let point = (clamp_pct(raw.0), clamp_pct(raw.1));
         match kind {
             0 => self.loop_down(point),
             1 => self.loop_drag(point),
@@ -387,18 +466,25 @@ impl Studio {
             }
             8 => {
                 self.loop_push_undo();
-                // Jangkar: first click the yellow anchor (the plant's
-                // base), the next clicks orange hold points (at most
-                // two); a further click starts over with a new anchor.
+                // Jangkar, as Kang asked: the point lands exactly
+                // where the mouse clicked, and every click adds a
+                // new hold point - up to twelve - without clearing
+                // the ones already there. The first click also sets
+                // the yellow anchor the sway turns around; the hold
+                // points lock their patch still. Clicking a point
+                // that is already there takes that one off, the way
+                // the lamp tool does.
                 if !self.loop_state.anchor_placed {
                     self.loop_state.geometry.anchor = point;
-                    self.loop_state.geometry.holds.clear();
                     self.loop_state.anchor_placed = true;
-                } else if self.loop_state.geometry.holds.len() < 2 {
-                    self.loop_state.geometry.holds.push(point);
+                }
+                let holds = &mut self.loop_state.geometry.holds;
+                if let Some(at) = holds.iter().position(|hold| dist(*hold, point) < 1.5) {
+                    holds.remove(at);
+                } else if holds.len() < MAX_HOLDS {
+                    holds.push(point);
                 } else {
-                    self.loop_state.geometry.anchor = point;
-                    self.loop_state.geometry.holds.clear();
+                    self.notify(&t("loop.holdsFull"), true);
                 }
                 self.loop_write();
             }
@@ -690,32 +776,30 @@ impl Studio {
         }
         let mut path = String::new();
         for shape in &self.loop_state.geometry.shapes {
-            path.push_str(&shape_path(shape));
+            path.push_str(&shape_path(&self.loop_shape_on_stage(shape)));
         }
         // The gesture in flight, so the area is seen while it is drawn.
         match &self.loop_state.drag {
             Some(LoopDrag::Outline { points }) | Some(LoopDrag::Stroke { points, .. }) => {
                 if points.len() > 1 {
-                    path.push_str(&format!(
-                        "M {:.0} {:.0} ",
-                        points[0].0 * 10.0,
-                        points[0].1 * 10.0
-                    ));
+                    let first = self.loop_to_stage(points[0]);
+                    path.push_str(&format!("M {:.0} {:.0} ", first.0 * 10.0, first.1 * 10.0));
                     for point in &points[1..] {
-                        path.push_str(&format!("L {:.0} {:.0} ", point.0 * 10.0, point.1 * 10.0));
+                        let at = self.loop_to_stage(*point);
+                        path.push_str(&format!("L {:.0} {:.0} ", at.0 * 10.0, at.1 * 10.0));
                     }
                     path.push_str("Z ");
                 }
             }
             Some(LoopDrag::Box { from, ellipse }) => {
                 if let Some(at) = self.loop_drag_point {
-                    path.push_str(&shape_path(&LoopShape {
+                    path.push_str(&shape_path(&self.loop_shape_on_stage(&LoopShape {
                         kind: if *ellipse { 1 } else { 2 },
                         x: (from.0 + at.0) / 2.0,
                         y: (from.1 + at.1) / 2.0,
                         w: (at.0 - from.0).abs(),
                         h: (at.1 - from.1).abs(),
-                    }));
+                    })));
                 }
             }
             _ => {}
@@ -729,12 +813,12 @@ impl Studio {
             return String::new();
         }
         let geometry = &self.loop_state.geometry;
-        let mut path = circle_path(geometry.anchor, 1.6);
+        let mut path = circle_path(self.loop_to_stage(geometry.anchor), 1.6);
         for hold in &geometry.holds {
-            path.push_str(&circle_path(*hold, 1.3));
+            path.push_str(&circle_path(self.loop_to_stage(*hold), 1.3));
         }
         for lamp in &geometry.lamps {
-            path.push_str(&circle_path(*lamp, 1.1));
+            path.push_str(&circle_path(self.loop_to_stage(*lamp), 1.1));
         }
         path
     }
@@ -917,7 +1001,7 @@ fn read_loop(effect: &Effect) -> (LoopGeometry, LoopSettings) {
             )
         })
         .collect();
-    let hold_count = (param(effect, "hold_count", 0.0).round() as usize).min(2);
+    let hold_count = (param(effect, "hold_count", 0.0).round() as usize).min(MAX_HOLDS);
     let holds = (0..hold_count)
         .map(|i| {
             (
@@ -986,9 +1070,9 @@ fn write_loop(effect: &mut Effect, geometry: &LoopGeometry, settings: &LoopSetti
     set(
         effect,
         "hold_count".into(),
-        geometry.holds.len().min(2) as f64,
+        geometry.holds.len().min(MAX_HOLDS) as f64,
     );
-    for i in 0..2 {
+    for i in 0..MAX_HOLDS {
         if let Some(hold) = geometry.holds.get(i) {
             set(effect, format!("hold{i}_x"), hold.0);
             set(effect, format!("hold{i}_y"), hold.1);

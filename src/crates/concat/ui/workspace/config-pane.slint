@@ -347,12 +347,12 @@ export component ConfigPane inherits Rectangle {
         : root.is-sound-layer ? ["Audio"]
         : root.is-shape ? ["Video", "Animation"]
         : root.is-image ? (root.has-chain
-            ? ["Video", "Animation", "Adjust", "Effects"]
-            : ["Video", "Animation", "Adjust"])
+            ? ["Video", "Audio", "Speed", "Animation", "Adjust", "Effects"]
+            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
         : root.is-audio ? ["Audio", "Speed"]
         : !root.selected.has-sound ? (root.has-chain
-            ? ["Video", "Speed", "Animation", "Adjust", "Effects"]
-            : ["Video", "Speed", "Animation", "Adjust"])
+            ? ["Video", "Audio", "Speed", "Animation", "Adjust", "Effects"]
+            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
         : root.has-chain
             ? ["Video", "Audio", "Speed", "Animation", "Adjust", "Effects"]
             : ["Video", "Audio", "Speed", "Animation", "Adjust"];
@@ -376,12 +376,14 @@ export component ConfigPane inherits Rectangle {
         : root.is-sound-layer ? ["Audio"]
         : root.is-shape ? ["Video", "Animation"]
         : root.is-image ? (root.has-chain
-            ? ["Video", "Animation", "Adjust", I18n.t("common.effects")]
-            : ["Video", "Animation", "Adjust"])
+            ? ["Video", "Audio", "Speed", "Animation", "Adjust",
+                I18n.t("common.effects")]
+            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
         : root.is-audio ? ["Audio", "Speed"]
         : !root.selected.has-sound ? (root.has-chain
-            ? ["Video", "Speed", "Animation", "Adjust", I18n.t("common.effects")]
-            : ["Video", "Speed", "Animation", "Adjust"])
+            ? ["Video", "Audio", "Speed", "Animation", "Adjust",
+                I18n.t("common.effects")]
+            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
         : root.has-chain
             ? ["Video", "Audio", "Speed", "Animation", "Adjust",
                 I18n.t("common.effects")]
@@ -1005,6 +1007,17 @@ export component ConfigPane inherits Rectangle {
                 // Audio: the level and fades, then the voice and room chain
                 // under them, the way an audio tab is usually laid out.
                 if root.showing == "Sound": VerticalLayout {
+                    // A still, or a video with no sound of its own,
+                    // still gets its Audio tab behind Video, as Kang
+                    // asked; said plainly that there is no sound on
+                    // this clip for the controls below to change.
+                    if !root.selected.has-sound && !root.is-audio
+                        && !root.is-sound-layer: Text {
+                        text: I18n.t("configPane.noSoundOnClip");
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-prose;
+                        wrap: word-wrap;
+                    }
                     // A sound clip's speed sits in the panel's Playback,
                     // beside its fades and pitch. A picture's sound rides
                     // the picture's, set under Video › Basic.

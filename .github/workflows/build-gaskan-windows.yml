@@ -977,6 +977,11 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           Copy-Item "src\target\${{ matrix.target }}\app\gaskan.exe" $dir
           Copy-Item "$env:FFMPEG_DIR\bin\*.dll" $dir
+          # The ffmpeg program itself, beside gaskan.exe: Record
+          # captures the whole screen through its gdigrab input.
+          # The installers take the whole staged folder, so it
+          # ships in setup.exe and the .msi alike.
+          Copy-Item "$env:FFMPEG_DIR\bin\ffmpeg.exe" $dir
           Copy-Item "$env:ORT_DIR\lib\*.dll" $dir
           # whisper's DLLs and its CPU modules, one per x86_64 generation
           # (the job's `env` says why), from the bin\ whisper-rs-sys

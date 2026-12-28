@@ -56,6 +56,7 @@ impl Studio {
                 .collect(),
         );
         editor.set_templates(ModelRc::from(Rc::clone(&models.templates)));
+        editor.set_screen_recording(self.screen_recording.is_some());
         editor.set_keys_undo(hint("undo").into());
         editor.set_keys_redo(hint("redo").into());
         editor.set_keys_split(hint("split").into());

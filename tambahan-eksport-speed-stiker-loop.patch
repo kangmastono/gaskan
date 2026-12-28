@@ -1,0 +1,4026 @@
+diff --git a/.github/workflows/build-gaskan-windows.yml b/.github/workflows/build-gaskan-windows.yml
+index e52068f..df94031 100644
+--- a/.github/workflows/build-gaskan-windows.yml
++++ b/.github/workflows/build-gaskan-windows.yml
+@@ -977,6 +977,11 @@ jobs:
+           New-Item -ItemType Directory -Force $dir | Out-Null
+           Copy-Item "src\target\${{ matrix.target }}\app\gaskan.exe" $dir
+           Copy-Item "$env:FFMPEG_DIR\bin\*.dll" $dir
++          # The ffmpeg program itself, beside gaskan.exe: Record
++          # captures the whole screen through its gdigrab input.
++          # The installers take the whole staged folder, so it
++          # ships in setup.exe and the .msi alike.
++          Copy-Item "$env:FFMPEG_DIR\bin\ffmpeg.exe" $dir
+           Copy-Item "$env:ORT_DIR\lib\*.dll" $dir
+           # whisper's DLLs and its CPU modules, one per x86_64 generation
+           # (the job's `env` says why), from the bin\ whisper-rs-sys
+diff --git a/scripts/ci/isa-allow.txt b/scripts/ci/isa-allow.txt
+index 0a9b4c8..473eb3b 100644
+--- a/scripts/ci/isa-allow.txt
++++ b/scripts/ci/isa-allow.txt
+@@ -18,6 +18,9 @@ avutil-*.dll                   any
+ postproc-*.dll                 any
+ swresample-*.dll               any
+ swscale-*.dll                  any
++# The bundled ffmpeg program (Record's screen capture): it picks
++# its SIMD by av_get_cpu_flags like the libraries above.
++ffmpeg.exe                     any
+ libavcodec.so*                 any
+ libavdevice.so*                any
+ libavfilter.so*                any
+diff --git a/src/crates/concat-effects/packages/gaskan.beat-bars/effect.toml b/src/crates/concat-effects/packages/gaskan.beat-bars/effect.toml
+index c67ffe7..f8a4929 100644
+--- a/src/crates/concat-effects/packages/gaskan.beat-bars/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.beat-bars/effect.toml
+@@ -46,5 +46,45 @@ min = 0
+ max = 4294967295
+ default = 4291228722
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.beat-bars/effect.wgsl b/src/crates/concat-effects/packages/gaskan.beat-bars/effect.wgsl
+index 2deafd1..be0e667 100644
+--- a/src/crates/concat-effects/packages/gaskan.beat-bars/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.beat-bars/effect.wgsl
+@@ -6,14 +6,24 @@
+ // the sound - so the bars dance to the BPM the clip is set to, each
+ // bar with its own phase, kicked on every beat and falling between.
+ 
+-struct Params { bpm: f32, bars: f32, height: f32, color: vec4<f32> }
++struct Params { bpm: f32, bars: f32, height: f32, color: vec4<f32> , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let bars = clamp(params.bars, 8.0, 64.0);
+     let index = floor(uv.x * bars);
+     let within = fract(uv.x * bars);
+diff --git a/src/crates/concat-effects/packages/gaskan.beat-ring/effect.toml b/src/crates/concat-effects/packages/gaskan.beat-ring/effect.toml
+index aa6a28d..b4da879 100644
+--- a/src/crates/concat-effects/packages/gaskan.beat-ring/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.beat-ring/effect.toml
+@@ -56,5 +56,45 @@ min = 0
+ max = 4294967295
+ default = 4291228722
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.beat-ring/effect.wgsl b/src/crates/concat-effects/packages/gaskan.beat-ring/effect.wgsl
+index 50a0f8b..2ce1ba1 100644
+--- a/src/crates/concat-effects/packages/gaskan.beat-ring/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.beat-ring/effect.wgsl
+@@ -9,7 +9,7 @@
+ // every beat, each bar with its own level. Colour Mode switches the
+ // rainbow for one colour of the user's choosing.
+ 
+-struct Params { bpm: f32, bars: f32, size: f32, mode: f32, color: vec4<f32> }
++struct Params { bpm: f32, bars: f32, size: f32, mode: f32, color: vec4<f32> , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -37,8 +37,18 @@ fn rainbow(hue: f32) -> vec3<f32> {
+     return rgb;
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     // Work in frame-height units so the ring stays round on any frame.
+     let aspect = frame.size.x / max(frame.size.y, 1.0);
+     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5);
+diff --git a/src/crates/concat-effects/packages/gaskan.glow-runner/effect.toml b/src/crates/concat-effects/packages/gaskan.glow-runner/effect.toml
+index 856497e..07618b4 100644
+--- a/src/crates/concat-effects/packages/gaskan.glow-runner/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.glow-runner/effect.toml
+@@ -20,5 +20,45 @@ max = 100
+ step = 1
+ default = 85
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.glow-runner/effect.wgsl b/src/crates/concat-effects/packages/gaskan.glow-runner/effect.wgsl
+index 241e9a0..d46c7ea 100644
+--- a/src/crates/concat-effects/packages/gaskan.glow-runner/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.glow-runner/effect.wgsl
+@@ -5,7 +5,7 @@
+ // of light, limbs cycling. Drawn from capsules by the shader - an
+ // original approach to a runner sticker.
+ 
+-struct Params { size: f32 }
++struct Params { size: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -43,8 +43,18 @@ fn capsule(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>, width: f32) -> f32 {
+     return smoothstep(width, width * 0.45, length(pa - ba * h));
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let aspect = frame.size.x / max(frame.size.y, 1.0);
+     let scale = clamp(params.size, 30.0, 100.0) / 100.0;
+     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5) / scale;
+diff --git a/src/crates/concat-effects/packages/gaskan.loop-motion/effect.toml b/src/crates/concat-effects/packages/gaskan.loop-motion/effect.toml
+index f83c503..0966c8a 100644
+--- a/src/crates/concat-effects/packages/gaskan.loop-motion/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.loop-motion/effect.toml
+@@ -520,7 +520,7 @@ label = "Jumlah Titik Tahan"
+ group = "Jangkar"
+ type = "int"
+ min = 0
+-max = 2
++max = 12
+ step = 1
+ default = 0
+ 
+@@ -564,6 +564,206 @@ max = 100
+ step = 1
+ default = 50
+ 
++[[param]]
++key = "hold2_x"
++label = "Titik Tahan 3 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold2_y"
++label = "Titik Tahan 3 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold3_x"
++label = "Titik Tahan 4 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold3_y"
++label = "Titik Tahan 4 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold4_x"
++label = "Titik Tahan 5 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold4_y"
++label = "Titik Tahan 5 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold5_x"
++label = "Titik Tahan 6 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold5_y"
++label = "Titik Tahan 6 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold6_x"
++label = "Titik Tahan 7 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold6_y"
++label = "Titik Tahan 7 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold7_x"
++label = "Titik Tahan 8 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold7_y"
++label = "Titik Tahan 8 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold8_x"
++label = "Titik Tahan 9 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold8_y"
++label = "Titik Tahan 9 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold9_x"
++label = "Titik Tahan 10 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold9_y"
++label = "Titik Tahan 10 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold10_x"
++label = "Titik Tahan 11 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold10_y"
++label = "Titik Tahan 11 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold11_x"
++label = "Titik Tahan 12 X"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
++[[param]]
++key = "hold11_y"
++label = "Titik Tahan 12 Y"
++group = "Jangkar"
++unit = "%"
++min = 0
++max = 100
++step = 1
++default = 50
++
+ [wgsl]
+ entry = "effect.wgsl"
+ 
+diff --git a/src/crates/concat-effects/packages/gaskan.loop-motion/effect.wgsl b/src/crates/concat-effects/packages/gaskan.loop-motion/effect.wgsl
+index d507e87..505236b 100644
+--- a/src/crates/concat-effects/packages/gaskan.loop-motion/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.loop-motion/effect.wgsl
+@@ -46,6 +46,16 @@ struct Params {
+     hold_count: f32,
+     hold0_x: f32, hold0_y: f32,
+     hold1_x: f32, hold1_y: f32,
++    hold2_x: f32, hold2_y: f32,
++    hold3_x: f32, hold3_y: f32,
++    hold4_x: f32, hold4_y: f32,
++    hold5_x: f32, hold5_y: f32,
++    hold6_x: f32, hold6_y: f32,
++    hold7_x: f32, hold7_y: f32,
++    hold8_x: f32, hold8_y: f32,
++    hold9_x: f32, hold9_y: f32,
++    hold10_x: f32, hold10_y: f32,
++    hold11_x: f32, hold11_y: f32,
+ }
+ 
+ const G_TAU: f32 = 6.28318531;
+@@ -357,16 +367,57 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
+     var treated = sample(g_mirror(suv));
+     treated = vec4<f32>(mix(treated.rgb, overlay, clamp(overlay_a, 0.0, 1.0)) + glow_add,
+                         base.a);
+-    // Titik tahan (oranye): gerakan diredam di dekatnya, jadi bagian
+-    // itu tetap diam sementara sisanya bergerak.
++    // Titik tahan (oranye): gerakan diredam sampai nol tepat di
++    // titiknya, jadi bidang itu terkunci diam sementara sisanya
++    // bergerak. Tiap klik Jangkar menambah satu, sampai 12.
+     var hold = 1.0;
+     if (params.hold_count >= 1.0) {
+         let d0 = length((uv - vec2<f32>(params.hold0_x, params.hold0_y) / 100.0) * vec2<f32>(aspect, 1.0));
+-        hold = min(hold, smoothstep(0.02, 0.22, d0));
++        hold = min(hold, smoothstep(0.0, 0.18, d0));
+     }
+     if (params.hold_count >= 2.0) {
+         let d1 = length((uv - vec2<f32>(params.hold1_x, params.hold1_y) / 100.0) * vec2<f32>(aspect, 1.0));
+-        hold = min(hold, smoothstep(0.02, 0.22, d1));
++        hold = min(hold, smoothstep(0.0, 0.18, d1));
++    }
++    if (params.hold_count >= 3.0) {
++        let d2 = length((uv - vec2<f32>(params.hold2_x, params.hold2_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d2));
++    }
++    if (params.hold_count >= 4.0) {
++        let d3 = length((uv - vec2<f32>(params.hold3_x, params.hold3_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d3));
++    }
++    if (params.hold_count >= 5.0) {
++        let d4 = length((uv - vec2<f32>(params.hold4_x, params.hold4_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d4));
++    }
++    if (params.hold_count >= 6.0) {
++        let d5 = length((uv - vec2<f32>(params.hold5_x, params.hold5_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d5));
++    }
++    if (params.hold_count >= 7.0) {
++        let d6 = length((uv - vec2<f32>(params.hold6_x, params.hold6_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d6));
++    }
++    if (params.hold_count >= 8.0) {
++        let d7 = length((uv - vec2<f32>(params.hold7_x, params.hold7_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d7));
++    }
++    if (params.hold_count >= 9.0) {
++        let d8 = length((uv - vec2<f32>(params.hold8_x, params.hold8_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d8));
++    }
++    if (params.hold_count >= 10.0) {
++        let d9 = length((uv - vec2<f32>(params.hold9_x, params.hold9_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d9));
++    }
++    if (params.hold_count >= 11.0) {
++        let d10 = length((uv - vec2<f32>(params.hold10_x, params.hold10_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d10));
++    }
++    if (params.hold_count >= 12.0) {
++        let d11 = length((uv - vec2<f32>(params.hold11_x, params.hold11_y) / 100.0) * vec2<f32>(aspect, 1.0));
++        hold = min(hold, smoothstep(0.0, 0.18, d11));
+     }
+     return mix(base, treated, cov * hold);
+ }
+diff --git a/src/crates/concat-effects/packages/gaskan.music-staff/effect.toml b/src/crates/concat-effects/packages/gaskan.music-staff/effect.toml
+index c6a0c2f..61376b7 100644
+--- a/src/crates/concat-effects/packages/gaskan.music-staff/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.music-staff/effect.toml
+@@ -20,5 +20,45 @@ max = 100
+ step = 1
+ default = 90
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.music-staff/effect.wgsl b/src/crates/concat-effects/packages/gaskan.music-staff/effect.wgsl
+index d848b0a..6a7f01f 100644
+--- a/src/crates/concat-effects/packages/gaskan.music-staff/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.music-staff/effect.wgsl
+@@ -4,7 +4,7 @@
+ // Music Staff: notes on five staff lines, cyan-graded, swaying.
+ // Drawn by the shader; a gentle animation, not sound-reactive.
+ 
+-struct Params { size: f32 }
++struct Params { size: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -48,8 +48,18 @@ fn note(p: vec2<f32>, at: vec2<f32>, scale: f32) -> f32 {
+     return max(ink, max(stem, flag));
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let aspect = frame.size.x / max(frame.size.y, 1.0);
+     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5);
+     let t = max(frame.clip_time, 0.0);
+diff --git a/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.toml b/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.toml
+index 432a550..6069631 100644
+--- a/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.toml
+@@ -38,5 +38,45 @@ max = 90
+ step = 1
+ default = 55
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.wgsl b/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.wgsl
+index 102716d..ed94170 100644
+--- a/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.neon-city-bars/effect.wgsl
+@@ -5,7 +5,7 @@
+ // colour, over a glowing cyan baseline. Bouncing on the BPM set -
+ // no effect here reads the sound itself.
+ 
+-struct Params { bpm: f32, bars: f32, height: f32 }
++struct Params { bpm: f32, bars: f32, height: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -36,8 +36,18 @@ fn bar_level(index: f32, t: f32, bpm: f32) -> f32 {
+     return clamp(shape * wobble * (0.4 + 0.85 * kick(t, bpm)), 0.05, 1.0);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let base = 0.86;
+     // The baseline and its glow.
+     let line = smoothstep(0.006, 0.002, abs(uv.y - base));
+diff --git a/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.toml b/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.toml
+index f8623fa..07bcc71 100644
+--- a/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.toml
+@@ -38,5 +38,45 @@ max = 70
+ step = 1
+ default = 42
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.wgsl b/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.wgsl
+index 794aa86..ebcf8d5 100644
+--- a/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.rainbow-bars/effect.wgsl
+@@ -5,7 +5,7 @@
+ // under their baseline like a reflection on a glossy floor.
+ // Bouncing on the BPM set - no effect here reads the sound itself.
+ 
+-struct Params { bpm: f32, bars: f32, height: f32 }
++struct Params { bpm: f32, bars: f32, height: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -36,8 +36,18 @@ fn bar_level(index: f32, t: f32, bpm: f32) -> f32 {
+     return clamp(shape * wobble * (0.4 + 0.85 * kick(t, bpm)), 0.05, 1.0);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let base = 0.68;
+     let bars = clamp(params.bars, 12.0, 72.0);
+     let index = floor(uv.x * bars);
+diff --git a/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.toml b/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.toml
+index 470b000..52d6f93 100644
+--- a/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.toml
+@@ -20,5 +20,45 @@ max = 100
+ step = 1
+ default = 80
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.wgsl b/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.wgsl
+index 59aad72..45141ed 100644
+--- a/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.rainbow-flowers/effect.wgsl
+@@ -4,7 +4,7 @@
+ // Rainbow Flowers: two psychedelic flowers on stems, drawn by the
+ // shader - petals graded round the rainbow, swaying gently.
+ 
+-struct Params { size: f32 }
++struct Params { size: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -54,8 +54,18 @@ fn flower(p: vec2<f32>, centre: vec2<f32>, radius: f32, spin: f32) -> vec4<f32>
+     return vec4<f32>(from_display(ink), edge);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let aspect = frame.size.x / max(frame.size.y, 1.0);
+     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5);
+     let t = max(frame.clip_time, 0.0);
+diff --git a/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.toml b/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.toml
+index c2b49f1..75624cf 100644
+--- a/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.toml
+@@ -38,5 +38,45 @@ max = 90
+ step = 1
+ default = 52
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.wgsl b/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.wgsl
+index 292c094..5742bf3 100644
+--- a/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.ring-blue-green/effect.wgsl
+@@ -5,7 +5,7 @@
+ // rays spreading from behind them, the middle empty for text or a
+ // logo. Bouncing on the BPM set - no effect here reads the sound.
+ 
+-struct Params { bpm: f32, bars: f32, size: f32 }
++struct Params { bpm: f32, bars: f32, size: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -36,8 +36,18 @@ fn bar_level(index: f32, t: f32, bpm: f32) -> f32 {
+     return clamp(shape * wobble * (0.4 + 0.85 * kick(t, bpm)), 0.05, 1.0);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let aspect = frame.size.x / max(frame.size.y, 1.0);
+     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5);
+     let radius = length(p);
+diff --git a/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.toml b/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.toml
+index 63456a4..18f6f0a 100644
+--- a/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.toml
+@@ -20,5 +20,45 @@ max = 100
+ step = 1
+ default = 85
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.wgsl b/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.wgsl
+index 479759d..69c98e2 100644
+--- a/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.spiral-ring/effect.wgsl
+@@ -4,7 +4,7 @@
+ // Spiral Ring: a spirograph torus of rainbow lines, turning. A
+ // rotating animation; it does not follow the sound.
+ 
+-struct Params { size: f32 }
++struct Params { size: f32 , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -35,8 +35,18 @@ fn bar_level(index: f32, t: f32, bpm: f32) -> f32 {
+     return clamp(shape * wobble * (0.4 + 0.85 * kick(t, bpm)), 0.05, 1.0);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let aspect = frame.size.x / max(frame.size.y, 1.0);
+     let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5);
+     let scale = clamp(params.size, 20.0, 100.0) / 100.0;
+diff --git a/src/crates/concat-effects/packages/gaskan.wave-line/effect.toml b/src/crates/concat-effects/packages/gaskan.wave-line/effect.toml
+index 6538e1f..e295bc0 100644
+--- a/src/crates/concat-effects/packages/gaskan.wave-line/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.wave-line/effect.toml
+@@ -37,5 +37,45 @@ min = 0
+ max = 4294967295
+ default = 4291228722
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.wave-line/effect.wgsl b/src/crates/concat-effects/packages/gaskan.wave-line/effect.wgsl
+index 44a9f5a..fbe1320 100644
+--- a/src/crates/concat-effects/packages/gaskan.wave-line/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.wave-line/effect.wgsl
+@@ -5,10 +5,20 @@
+ // An animation, not a drawing of the sound: no effect here reads the
+ // audio, so the wave keeps the BPM the clip is set to.
+ 
+-struct Params { bpm: f32, height: f32, color: vec4<f32> }
++struct Params { bpm: f32, height: f32, color: vec4<f32> , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let beat = 60.0 / clamp(params.bpm, 40.0, 240.0);
+     let t = max(frame.clip_time, 0.0);
+     let since = t - floor(t / beat) * beat;
+diff --git a/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.toml b/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.toml
+index d5678b6..9a7e17f 100644
+--- a/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.toml
++++ b/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.toml
+@@ -37,5 +37,45 @@ min = 0
+ max = 4294967295
+ default = 4294967295
+ 
++[[param]]
++key = "pos_x"
++label = "Posisi X"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "pos_y"
++label = "Posisi Y"
++group = "Posisi"
++unit = "%"
++min = -50
++max = 150
++step = 1
++default = 50
++
++[[param]]
++key = "zoom_x"
++label = "Lebar"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
++[[param]]
++key = "zoom_y"
++label = "Tinggi"
++group = "Posisi"
++unit = "%"
++min = 5
++max = 400
++step = 1
++default = 100
++
+ [wgsl]
+ entry = "effect.wgsl"
+diff --git a/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.wgsl b/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.wgsl
+index 1b091db..1b18736 100644
+--- a/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.wgsl
++++ b/src/crates/concat-effects/packages/gaskan.waveform-thin/effect.wgsl
+@@ -4,7 +4,7 @@
+ // Waveform Line: a thin line across the middle, swelling on a
+ // tempo. An animation on the BPM set, not a drawing of the sound.
+ 
+-struct Params { bpm: f32, height: f32, color: vec4<f32> }
++struct Params { bpm: f32, height: f32, color: vec4<f32> , pos_x: f32, pos_y: f32, zoom_x: f32, zoom_y: f32 }
+ 
+ fn ghash(n: f32) -> f32 {
+     return fract(sin(n * 127.1) * 43758.5453);
+@@ -35,8 +35,18 @@ fn bar_level(index: f32, t: f32, bpm: f32) -> f32 {
+     return clamp(shape * wobble * (0.4 + 0.85 * kick(t, bpm)), 0.05, 1.0);
+ }
+ 
+-fn effect(uv: vec2<f32>) -> vec4<f32> {
+-    let c = sample(uv);
++fn effect(uv0: vec2<f32>) -> vec4<f32> {
++    let c = sample(uv0);
++    // The sticker's place on the frame, dragged and resized on the
++    // monitor: outside its box the picture passes through, inside
++    // the drawing is made in the box's own coordinates.
++    let centre = vec2<f32>(params.pos_x, params.pos_y) / 100.0;
++    let zoom = clamp(vec2<f32>(params.zoom_x, params.zoom_y) / 100.0,
++        vec2<f32>(0.05), vec2<f32>(4.0));
++    if (any(abs(uv0 - centre) > zoom * 0.5)) {
++        return c;
++    }
++    let uv = vec2<f32>(0.5) + (uv0 - centre) / zoom;
+     let t = max(frame.clip_time, 0.0);
+     let amp = clamp(params.height, 2.0, 60.0) / 100.0
+         * (0.45 + 0.75 * kick(t, params.bpm));
+diff --git a/src/crates/concat/locales/ar.json b/src/crates/concat/locales/ar.json
+index 95d8cc3..ee243d3 100644
+--- a/src/crates/concat/locales/ar.json
++++ b/src/crates/concat/locales/ar.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "مجلد",
+   "configPane.modify": "تعديل",
+   "configPane.noEffectClipYet": "لا يوجد تأثير على هذا المقطع بعد. اختر واحدًا من صفحة التأثيرات في المكتبة.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "غير معروض",
+   "configPane.notShownPartOne": "جزء واحد",
+   "configPane.notShownPartsMany": "{0} جزء",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "مُولَّد",
+   "mediaPane.images": "الصور",
+   "mediaPane.import": "استيراد",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "استيراد LUT (.cube)",
+   "mediaPane.importing": "جارٍ الاستيراد…",
+   "mediaPane.languages": "اللغات",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "الشكل",
+   "speedRamp.slowest": "الأبطأ",
+   "speedRamp.smooth": "سلس",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "مستقيم",
+   "start.background": "الخلفية",
+   "start.capcutImportFailed": "تعذّر استيراد مسودة CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "تدوير",
+   "titleBar.edit": "تحرير",
+   "titleBar.file": "ملف",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "عرض",
+   "trackHeader.hideLane": "إخفاء المسار",
+   "trackHeader.lockLane": "قفل المسار",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/az.json b/src/crates/concat/locales/az.json
+index 0ff3be8..48c897b 100644
+--- a/src/crates/concat/locales/az.json
++++ b/src/crates/concat/locales/az.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Qovluq",
+   "configPane.modify": "Dəyişdir",
+   "configPane.noEffectClipYet": "Bu klipdə hələ effekt yoxdur. Kitabxananın Effektlər səhifəsindən birini seçin.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Göstərilmir",
+   "configPane.notShownPartOne": "1 hissə",
+   "configPane.notShownPartsMany": "{0} hissə",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Yaradılmış",
+   "mediaPane.images": "Şəkillər",
+   "mediaPane.import": "İdxal et",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT idxal et (.cube)",
+   "mediaPane.importing": "İdxal edilir…",
+   "mediaPane.languages": "Dillər",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Forma",
+   "speedRamp.slowest": "Ən yavaş",
+   "speedRamp.smooth": "Hamar",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Düz",
+   "start.background": "Fon",
+   "start.capcutImportFailed": "CapCut qaralaması idxal edilə bilmədi: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Fırlat",
+   "titleBar.edit": "Redaktə",
+   "titleBar.file": "Fayl",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Görünüş",
+   "trackHeader.hideLane": "Zolağı gizlət",
+   "trackHeader.lockLane": "Zolağı kilidlə",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/bn.json b/src/crates/concat/locales/bn.json
+index 1028600..e094a88 100644
+--- a/src/crates/concat/locales/bn.json
++++ b/src/crates/concat/locales/bn.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "ফোল্ডার",
+   "configPane.modify": "পরিবর্তন",
+   "configPane.noEffectClipYet": "এই ক্লিপে এখনো কোনো ইফেক্ট নেই। লাইব্রেরির ইফেক্ট পাতা থেকে একটি বেছে নিন।",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "দেখানো হয়নি",
+   "configPane.notShownPartOne": "1টি অংশ",
+   "configPane.notShownPartsMany": "{0}টি অংশ",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "জেনারেটেড",
+   "mediaPane.images": "ছবি",
+   "mediaPane.import": "ইমপোর্ট",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT ইমপোর্ট করুন (.cube)",
+   "mediaPane.importing": "ইমপোর্ট হচ্ছে…",
+   "mediaPane.languages": "ভাষা",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "আকৃতি",
+   "speedRamp.slowest": "সবচেয়ে ধীর",
+   "speedRamp.smooth": "মসৃণ",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "সোজা",
+   "start.background": "পটভূমি",
+   "start.capcutImportFailed": "CapCut ড্রাফট ইমপোর্ট করা যায়নি: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "ঘোরান",
+   "titleBar.edit": "এডিট",
+   "titleBar.file": "ফাইল",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "ভিউ",
+   "trackHeader.hideLane": "লেন লুকান",
+   "trackHeader.lockLane": "লেন লক করুন",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/de.json b/src/crates/concat/locales/de.json
+index f70c904..97c7cb7 100644
+--- a/src/crates/concat/locales/de.json
++++ b/src/crates/concat/locales/de.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Ordner",
+   "configPane.modify": "Ändern",
+   "configPane.noEffectClipYet": "Noch kein Effekt auf diesem Clip. Wähle einen auf der Effekte-Seite der Bibliothek.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Nicht angezeigt",
+   "configPane.notShownPartOne": "1 Teil",
+   "configPane.notShownPartsMany": "{0} Teile",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Generiert",
+   "mediaPane.images": "Bilder",
+   "mediaPane.import": "Import",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT importieren (.cube)",
+   "mediaPane.importing": "Wird importiert…",
+   "mediaPane.languages": "Sprachen",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Form",
+   "speedRamp.slowest": "Am langsamsten",
+   "speedRamp.smooth": "Weich",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Gerade",
+   "start.background": "Hintergrund",
+   "start.capcutImportFailed": "Der CapCut-Entwurf konnte nicht importiert werden: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Drehen",
+   "titleBar.edit": "Bearbeiten",
+   "titleBar.file": "Datei",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Ansicht",
+   "trackHeader.hideLane": "Spur ausblenden",
+   "trackHeader.lockLane": "Spur sperren",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/en.json b/src/crates/concat/locales/en.json
+index 97f2acb..dc8c6a6 100644
+--- a/src/crates/concat/locales/en.json
++++ b/src/crates/concat/locales/en.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Folder",
+   "configPane.modify": "Modify",
+   "configPane.noEffectClipYet": "No effect on this clip yet. Pick one from the Library's Effects page.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Not shown",
+   "configPane.notShownPartOne": "1 part",
+   "configPane.notShownPartsMany": "{0} parts",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Generated",
+   "mediaPane.images": "Images",
+   "mediaPane.import": "Import",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Import a LUT (.cube)",
+   "mediaPane.importing": "Importing…",
+   "mediaPane.languages": "Languages",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Shape",
+   "speedRamp.slowest": "Slowest",
+   "speedRamp.smooth": "Smooth",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Straight",
+   "start.background": "Background",
+   "start.capcutImportFailed": "Could not import the CapCut draft: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Rotate",
+   "titleBar.edit": "Edit",
+   "titleBar.file": "File",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "View",
+   "trackHeader.hideLane": "Hide lane",
+   "trackHeader.lockLane": "Lock lane",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/es.json b/src/crates/concat/locales/es.json
+index adc62a5..d2e9118 100644
+--- a/src/crates/concat/locales/es.json
++++ b/src/crates/concat/locales/es.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Carpeta",
+   "configPane.modify": "Modificar",
+   "configPane.noEffectClipYet": "Este clip aún no tiene efectos. Elige uno en la página Efectos de la biblioteca.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "No se muestra",
+   "configPane.notShownPartOne": "1 parte",
+   "configPane.notShownPartsMany": "{0} partes",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Generado",
+   "mediaPane.images": "Imágenes",
+   "mediaPane.import": "Importar",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Importar una LUT (.cube)",
+   "mediaPane.importing": "Importando…",
+   "mediaPane.languages": "Idiomas",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Forma",
+   "speedRamp.slowest": "Más lento",
+   "speedRamp.smooth": "Suave",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Recta",
+   "start.background": "Fondo",
+   "start.capcutImportFailed": "No se pudo importar el borrador de CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Rotar",
+   "titleBar.edit": "Edición",
+   "titleBar.file": "Archivo",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Ver",
+   "trackHeader.hideLane": "Ocultar pista",
+   "trackHeader.lockLane": "Bloquear pista",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/fa.json b/src/crates/concat/locales/fa.json
+index ded0a5f..7f75981 100644
+--- a/src/crates/concat/locales/fa.json
++++ b/src/crates/concat/locales/fa.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "پوشه",
+   "configPane.modify": "ویرایش",
+   "configPane.noEffectClipYet": "هنوز هیچ افکتی روی این کلیپ نیست. یکی را از صفحه Effects در کتابخانه انتخاب کنید.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "نمایش داده نشده",
+   "configPane.notShownPartOne": "1 بخش",
+   "configPane.notShownPartsMany": "{0} بخش",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "تولیدشده",
+   "mediaPane.images": "تصاویر",
+   "mediaPane.import": "وارد کردن",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "وارد کردن LUT (.cube)",
+   "mediaPane.importing": "در حال وارد کردن…",
+   "mediaPane.languages": "زبان‌ها",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "شکل",
+   "speedRamp.slowest": "کندترین",
+   "speedRamp.smooth": "نرم",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "مستقیم",
+   "start.background": "پس‌زمینه",
+   "start.capcutImportFailed": "پیش‌نویس CapCut وارد نشد: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "چرخش",
+   "titleBar.edit": "ویرایش",
+   "titleBar.file": "فایل",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "نمایش",
+   "trackHeader.hideLane": "مخفی کردن لاین",
+   "trackHeader.lockLane": "قفل کردن لاین",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/fr.json b/src/crates/concat/locales/fr.json
+index 74bad39..60a4b01 100644
+--- a/src/crates/concat/locales/fr.json
++++ b/src/crates/concat/locales/fr.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Dossier",
+   "configPane.modify": "Modifier",
+   "configPane.noEffectClipYet": "Aucun effet sur ce clip pour l'instant. Choisissez-en un sur la page Effets de la bibliothèque.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Non affiché",
+   "configPane.notShownPartOne": "1 partie",
+   "configPane.notShownPartsMany": "{0} parties",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Généré",
+   "mediaPane.images": "Images",
+   "mediaPane.import": "Import",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Importer une LUT (.cube)",
+   "mediaPane.importing": "Importation…",
+   "mediaPane.languages": "Langues",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Forme",
+   "speedRamp.slowest": "Le plus lent",
+   "speedRamp.smooth": "Lisse",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Droite",
+   "start.background": "Arrière-plan",
+   "start.capcutImportFailed": "Impossible d’importer le brouillon CapCut : {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Pivoter",
+   "titleBar.edit": "Édition",
+   "titleBar.file": "Fichier",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Affichage",
+   "trackHeader.hideLane": "Masquer la piste",
+   "trackHeader.lockLane": "Verrouiller la piste",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/he.json b/src/crates/concat/locales/he.json
+index edf71d4..b20ee11 100644
+--- a/src/crates/concat/locales/he.json
++++ b/src/crates/concat/locales/he.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "תיקייה",
+   "configPane.modify": "שינוי",
+   "configPane.noEffectClipYet": "אין עדיין אפקט על הקליפ הזה. אפשר לבחור אחד מעמוד האפקטים בספרייה.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "לא מוצג",
+   "configPane.notShownPartOne": "חלק אחד",
+   "configPane.notShownPartsMany": "{0} חלקים",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "שנוצרו",
+   "mediaPane.images": "תמונות",
+   "mediaPane.import": "ייבוא",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "ייבוא LUT (.cube)",
+   "mediaPane.importing": "מייבא…",
+   "mediaPane.languages": "שפות",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "צורה",
+   "speedRamp.slowest": "הכי איטי",
+   "speedRamp.smooth": "חלק",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "ישר",
+   "start.background": "רקע",
+   "start.capcutImportFailed": "לא ניתן לייבא את טיוטת CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "סיבוב",
+   "titleBar.edit": "עריכה",
+   "titleBar.file": "קובץ",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "תצוגה",
+   "trackHeader.hideLane": "הסתרת הערוץ",
+   "trackHeader.lockLane": "נעילת הערוץ",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/hi.json b/src/crates/concat/locales/hi.json
+index 5bb513e..c7df0f7 100644
+--- a/src/crates/concat/locales/hi.json
++++ b/src/crates/concat/locales/hi.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "फ़ोल्डर",
+   "configPane.modify": "बदलें",
+   "configPane.noEffectClipYet": "इस क्लिप पर अभी कोई इफ़ेक्ट नहीं है। लाइब्रेरी के इफ़ेक्ट पेज से कोई चुनें।",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "नहीं दिखाया गया",
+   "configPane.notShownPartOne": "1 हिस्सा",
+   "configPane.notShownPartsMany": "{0} हिस्से",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "जनरेट किए गए",
+   "mediaPane.images": "इमेज",
+   "mediaPane.import": "इंपोर्ट करें",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT इंपोर्ट करें (.cube)",
+   "mediaPane.importing": "इंपोर्ट हो रहा है…",
+   "mediaPane.languages": "भाषाएं",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "आकार",
+   "speedRamp.slowest": "सबसे धीमा",
+   "speedRamp.smooth": "स्मूद",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "सीधा",
+   "start.background": "पृष्ठभूमि",
+   "start.capcutImportFailed": "CapCut ड्राफ़्ट इम्पोर्ट नहीं हो सका: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "घुमाएं",
+   "titleBar.edit": "संपादन",
+   "titleBar.file": "फ़ाइल",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "देखें",
+   "trackHeader.hideLane": "लेन छिपाएं",
+   "trackHeader.lockLane": "लेन लॉक करें",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/hr.json b/src/crates/concat/locales/hr.json
+index 226bef9..50a946a 100644
+--- a/src/crates/concat/locales/hr.json
++++ b/src/crates/concat/locales/hr.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Mapa",
+   "configPane.modify": "Izmijeni",
+   "configPane.noEffectClipYet": "Još nema efekta na ovom klipu. Odaberite jedan sa stranice Efekti u Biblioteci.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Nije prikazano",
+   "configPane.notShownPartOne": "1 dio",
+   "configPane.notShownPartsMany": "{0} dijelova",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Generirano",
+   "mediaPane.images": "Slike",
+   "mediaPane.import": "Uvezi",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Uvezi LUT (.cube)",
+   "mediaPane.importing": "Uvoz…",
+   "mediaPane.languages": "Jezici",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Oblik",
+   "speedRamp.slowest": "Najsporije",
+   "speedRamp.smooth": "Glatko",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Ravno",
+   "start.background": "Pozadina",
+   "start.capcutImportFailed": "CapCut nacrt nije moguće uvesti: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Zakreni",
+   "titleBar.edit": "Uređivanje",
+   "titleBar.file": "Datoteka",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Prikaz",
+   "trackHeader.hideLane": "Sakrij traku",
+   "trackHeader.lockLane": "Zaključaj traku",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/hu.json b/src/crates/concat/locales/hu.json
+index b35ec86..b16bc8a 100644
+--- a/src/crates/concat/locales/hu.json
++++ b/src/crates/concat/locales/hu.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Mappa",
+   "configPane.modify": "Módosítás",
+   "configPane.noEffectClipYet": "Ezen a klipen még nincs effekt. Válassz egyet a Könyvtár Effektek oldaláról.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Nem látható",
+   "configPane.notShownPartOne": "1 rész",
+   "configPane.notShownPartsMany": "{0} rész",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Generált",
+   "mediaPane.images": "Képek",
+   "mediaPane.import": "Importálás",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT importálása (.cube)",
+   "mediaPane.importing": "Importálás…",
+   "mediaPane.languages": "Nyelvek",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Alak",
+   "speedRamp.slowest": "Leglassabb",
+   "speedRamp.smooth": "Sima",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Egyenes",
+   "start.background": "Háttér",
+   "start.capcutImportFailed": "Nem sikerült importálni a CapCut-piszkozatot: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Forgatás",
+   "titleBar.edit": "Szerkesztés",
+   "titleBar.file": "Fájl",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Nézet",
+   "trackHeader.hideLane": "Sáv elrejtése",
+   "trackHeader.lockLane": "Sáv zárolása",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/id.json b/src/crates/concat/locales/id.json
+index 7649eab..854f320 100644
+--- a/src/crates/concat/locales/id.json
++++ b/src/crates/concat/locales/id.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Folder",
+   "configPane.modify": "Ubah",
+   "configPane.noEffectClipYet": "Belum ada efek di klip ini. Pilih salah satu dari halaman Efek di Pustaka.",
++  "configPane.noSoundOnClip": "Klip ini tidak punya suara sendiri, jadi tidak ada yang diubah di sini. Tambahkan lagu atau suara di lane-nya sendiri, lalu atur di sana.",
+   "configPane.notShown": "Tidak ditampilkan",
+   "configPane.notShownPartOne": "1 bagian",
+   "configPane.notShownPartsMany": "{0} bagian",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Dihasilkan",
+   "mediaPane.images": "Gambar",
+   "mediaPane.import": "Impor",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Rekam gagal: {0}",
++  "mediaPane.recordFailedEmpty": "Rekam gagal: tidak ada file yang dibuat. ffmpeg bawaan mungkin tidak membawa tangkapan layar di mesin ini.",
++  "mediaPane.recordOpenProject": "Buka project dulu, lalu rekam.",
++  "mediaPane.recordWindowsOnly": "Rekam layar bekerja di Windows.",
++  "mediaPane.recordingSaved": "Rekaman tersimpan di Media.",
++  "mediaPane.recordingScreen": "Merekam seluruh layar. Tekan Stop untuk selesai.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Impor LUT (.cube)",
+   "mediaPane.importing": "Mengimpor…",
+   "mediaPane.languages": "Bahasa",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Bentuk",
+   "speedRamp.slowest": "Paling lambat",
+   "speedRamp.smooth": "Halus",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Lurus",
+   "start.background": "Latar",
+   "start.capcutImportFailed": "Tidak dapat mengimpor draf CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Rotasi",
+   "titleBar.edit": "Edit",
+   "titleBar.file": "File",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Tampilan",
+   "trackHeader.hideLane": "Sembunyikan lajur",
+   "trackHeader.lockLane": "Kunci lajur",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop diterapkan. Klik Ekspor video kalau sudah siap.",
+   "loop.maskFull": "Area mask sudah penuh (6 bentuk). Hapus area untuk mulai lagi.",
+   "loop.lampsFull": "Titik lampu sudah penuh (6). Klik satu titik untuk menghapusnya.",
++  "loop.holdsFull": "Titik tahan sudah penuh (12). Klik satu titik untuk menghapusnya.",
+   "loop.cameraMotion": "Gerak Kamera",
+   "loop.cameraStill": "Diam",
+   "loop.cameraFloat": "Melayang",
+diff --git a/src/crates/concat/locales/it.json b/src/crates/concat/locales/it.json
+index b678fc7..5cbc441 100644
+--- a/src/crates/concat/locales/it.json
++++ b/src/crates/concat/locales/it.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Cartella",
+   "configPane.modify": "Modifica",
+   "configPane.noEffectClipYet": "Nessun effetto su questa clip ancora. Scegline uno dalla pagina Effetti della libreria.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Non mostrato",
+   "configPane.notShownPartOne": "1 parte",
+   "configPane.notShownPartsMany": "{0} parti",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Generato",
+   "mediaPane.images": "Immagini",
+   "mediaPane.import": "Import",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Importa una LUT (.cube)",
+   "mediaPane.importing": "Importazione…",
+   "mediaPane.languages": "Lingue",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Forma",
+   "speedRamp.slowest": "Più lento",
+   "speedRamp.smooth": "Morbida",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Retta",
+   "start.background": "Sfondo",
+   "start.capcutImportFailed": "Impossibile importare la bozza di CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Ruota",
+   "titleBar.edit": "Modifica",
+   "titleBar.file": "File",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Vista",
+   "trackHeader.hideLane": "Nascondi traccia",
+   "trackHeader.lockLane": "Blocca traccia",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/ja.json b/src/crates/concat/locales/ja.json
+index 38ff4ac..69f2446 100644
+--- a/src/crates/concat/locales/ja.json
++++ b/src/crates/concat/locales/ja.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "フォルダ",
+   "configPane.modify": "変更",
+   "configPane.noEffectClipYet": "このクリップにはまだエフェクトがありません。ライブラリの「エフェクト」ページから選んでください。",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "非表示",
+   "configPane.notShownPartOne": "1 パーツ",
+   "configPane.notShownPartsMany": "{0} パーツ",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "生成",
+   "mediaPane.images": "画像",
+   "mediaPane.import": "読み込み",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT を読み込む (.cube)",
+   "mediaPane.importing": "読み込み中…",
+   "mediaPane.languages": "言語",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "形状",
+   "speedRamp.slowest": "最遅",
+   "speedRamp.smooth": "スムーズ",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "直線",
+   "start.background": "背景",
+   "start.capcutImportFailed": "CapCut の下書きを読み込めませんでした: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "回転",
+   "titleBar.edit": "編集",
+   "titleBar.file": "ファイル",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "表示",
+   "trackHeader.hideLane": "トラックを隠す",
+   "trackHeader.lockLane": "トラックをロック",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/ko.json b/src/crates/concat/locales/ko.json
+index 57cb56e..7a8f26e 100644
+--- a/src/crates/concat/locales/ko.json
++++ b/src/crates/concat/locales/ko.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "폴더",
+   "configPane.modify": "수정",
+   "configPane.noEffectClipYet": "이 클립에는 아직 효과가 없습니다. 라이브러리의 효과 페이지에서 하나를 고르세요.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "표시 안 됨",
+   "configPane.notShownPartOne": "부분 1개",
+   "configPane.notShownPartsMany": "부분 {0}개",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "생성됨",
+   "mediaPane.images": "이미지",
+   "mediaPane.import": "Import",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT 가져오기 (.cube)",
+   "mediaPane.importing": "가져오는 중…",
+   "mediaPane.languages": "언어",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "모양",
+   "speedRamp.slowest": "가장 느림",
+   "speedRamp.smooth": "부드럽게",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "직선",
+   "start.background": "배경",
+   "start.capcutImportFailed": "CapCut 초안을 가져올 수 없습니다: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "회전",
+   "titleBar.edit": "편집",
+   "titleBar.file": "파일",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "보기",
+   "trackHeader.hideLane": "트랙 숨기기",
+   "trackHeader.lockLane": "트랙 잠금",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/nl.json b/src/crates/concat/locales/nl.json
+index 84141cf..bd966da 100644
+--- a/src/crates/concat/locales/nl.json
++++ b/src/crates/concat/locales/nl.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Map",
+   "configPane.modify": "Wijzigen",
+   "configPane.noEffectClipYet": "Nog geen effect op deze clip. Kies er een op de pagina Effecten van de bibliotheek.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Niet getoond",
+   "configPane.notShownPartOne": "1 onderdeel",
+   "configPane.notShownPartsMany": "{0} onderdelen",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Gegenereerd",
+   "mediaPane.images": "Afbeeldingen",
+   "mediaPane.import": "Importeren",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Een LUT importeren (.cube)",
+   "mediaPane.importing": "Importeren…",
+   "mediaPane.languages": "Talen",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Vorm",
+   "speedRamp.slowest": "Traagst",
+   "speedRamp.smooth": "Vloeiend",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Recht",
+   "start.background": "Achtergrond",
+   "start.capcutImportFailed": "Het CapCut-concept kon niet worden geïmporteerd: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Draaien",
+   "titleBar.edit": "Bewerken",
+   "titleBar.file": "Bestand",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Beeld",
+   "trackHeader.hideLane": "Spoor verbergen",
+   "trackHeader.lockLane": "Spoor vergrendelen",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/pl.json b/src/crates/concat/locales/pl.json
+index 07b7a7a..4aff29a 100644
+--- a/src/crates/concat/locales/pl.json
++++ b/src/crates/concat/locales/pl.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Folder",
+   "configPane.modify": "Zmień",
+   "configPane.noEffectClipYet": "Ten klip nie ma jeszcze efektu. Wybierz jakiś na stronie Efekty w bibliotece.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Nie pokazano",
+   "configPane.notShownPartOne": "1 część",
+   "configPane.notShownPartsMany": "{0} części",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Wygenerowane",
+   "mediaPane.images": "Obrazy",
+   "mediaPane.import": "Importuj",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Importuj LUT (.cube)",
+   "mediaPane.importing": "Importowanie…",
+   "mediaPane.languages": "Języki",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Kształt",
+   "speedRamp.slowest": "Najwolniej",
+   "speedRamp.smooth": "Płynnie",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Prosto",
+   "start.background": "Tło",
+   "start.capcutImportFailed": "Nie udało się zaimportować szkicu CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Obróć",
+   "titleBar.edit": "Edycja",
+   "titleBar.file": "Plik",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Widok",
+   "trackHeader.hideLane": "Ukryj ścieżkę",
+   "trackHeader.lockLane": "Zablokuj ścieżkę",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/pt-BR.json b/src/crates/concat/locales/pt-BR.json
+index d2921b3..fe65d9b 100644
+--- a/src/crates/concat/locales/pt-BR.json
++++ b/src/crates/concat/locales/pt-BR.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Pasta",
+   "configPane.modify": "Modificar",
+   "configPane.noEffectClipYet": "Ainda não há efeito neste clipe. Escolha um na página Efeitos da biblioteca.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Não exibido",
+   "configPane.notShownPartOne": "1 parte",
+   "configPane.notShownPartsMany": "{0} partes",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Gerado",
+   "mediaPane.images": "Imagens",
+   "mediaPane.import": "Importar",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Importar um LUT (.cube)",
+   "mediaPane.importing": "Importando…",
+   "mediaPane.languages": "Idiomas",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Forma",
+   "speedRamp.slowest": "Mais lento",
+   "speedRamp.smooth": "Suave",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Reta",
+   "start.background": "Fundo",
+   "start.capcutImportFailed": "Não foi possível importar o rascunho do CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Girar",
+   "titleBar.edit": "Editar",
+   "titleBar.file": "Arquivo",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Exibir",
+   "trackHeader.hideLane": "Ocultar faixa",
+   "trackHeader.lockLane": "Bloquear faixa",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/ru.json b/src/crates/concat/locales/ru.json
+index 8893162..61e6afc 100644
+--- a/src/crates/concat/locales/ru.json
++++ b/src/crates/concat/locales/ru.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Папка",
+   "configPane.modify": "Изменить",
+   "configPane.noEffectClipYet": "На этом клипе пока нет эффектов. Выберите один на странице «Эффекты» библиотеки.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Не показано",
+   "configPane.notShownPartOne": "1 часть",
+   "configPane.notShownPartsMany": "{0} частей",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Созданное",
+   "mediaPane.images": "Изображения",
+   "mediaPane.import": "Импорт",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Импортировать LUT (.cube)",
+   "mediaPane.importing": "Импорт…",
+   "mediaPane.languages": "Языки",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Форма",
+   "speedRamp.slowest": "Медленнее всего",
+   "speedRamp.smooth": "Плавно",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Прямая",
+   "start.background": "Фон",
+   "start.capcutImportFailed": "Не удалось импортировать черновик CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Повернуть",
+   "titleBar.edit": "Правка",
+   "titleBar.file": "Файл",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Вид",
+   "trackHeader.hideLane": "Скрыть дорожку",
+   "trackHeader.lockLane": "Заблокировать дорожку",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/th.json b/src/crates/concat/locales/th.json
+index 2763911..a6538c5 100644
+--- a/src/crates/concat/locales/th.json
++++ b/src/crates/concat/locales/th.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "โฟลเดอร์",
+   "configPane.modify": "แก้ไข",
+   "configPane.noEffectClipYet": "คลิปนี้ยังไม่มีเอฟเฟกต์ เลือกได้จากหน้าเอฟเฟกต์ในคลัง",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "ไม่แสดง",
+   "configPane.notShownPartOne": "1 ส่วน",
+   "configPane.notShownPartsMany": "{0} ส่วน",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "ที่สร้างขึ้น",
+   "mediaPane.images": "รูปภาพ",
+   "mediaPane.import": "นำเข้า",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "นำเข้า LUT (.cube)",
+   "mediaPane.importing": "กำลังนำเข้า…",
+   "mediaPane.languages": "ภาษา",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "รูปทรง",
+   "speedRamp.slowest": "ช้าที่สุด",
+   "speedRamp.smooth": "นุ่มนวล",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "ตรง",
+   "start.background": "พื้นหลัง",
+   "start.capcutImportFailed": "นำเข้าฉบับร่าง CapCut ไม่ได้: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "หมุน",
+   "titleBar.edit": "แก้ไข",
+   "titleBar.file": "ไฟล์",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "มุมมอง",
+   "trackHeader.hideLane": "ซ่อนเลน",
+   "trackHeader.lockLane": "ล็อกเลน",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/tr.json b/src/crates/concat/locales/tr.json
+index 12a9dc0..70b4426 100644
+--- a/src/crates/concat/locales/tr.json
++++ b/src/crates/concat/locales/tr.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Klasör",
+   "configPane.modify": "Değiştir",
+   "configPane.noEffectClipYet": "Bu klipte henüz efekt yok. Kitaplığın Efektler sayfasından birini seçin.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Gösterilmiyor",
+   "configPane.notShownPartOne": "1 parça",
+   "configPane.notShownPartsMany": "{0} parça",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Oluşturulan",
+   "mediaPane.images": "Görüntüler",
+   "mediaPane.import": "Import",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT içe aktar (.cube)",
+   "mediaPane.importing": "İçe aktarılıyor…",
+   "mediaPane.languages": "Diller",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Şekil",
+   "speedRamp.slowest": "En yavaş",
+   "speedRamp.smooth": "Yumuşak",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Düz",
+   "start.background": "Arka plan",
+   "start.capcutImportFailed": "CapCut taslağı içe aktarılamadı: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Döndür",
+   "titleBar.edit": "Düzen",
+   "titleBar.file": "Dosya",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Görünüm",
+   "trackHeader.hideLane": "Parçayı gizle",
+   "trackHeader.lockLane": "Parçayı kilitle",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/uk.json b/src/crates/concat/locales/uk.json
+index 17c465d..eb0878c 100644
+--- a/src/crates/concat/locales/uk.json
++++ b/src/crates/concat/locales/uk.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Папка",
+   "configPane.modify": "Змінити",
+   "configPane.noEffectClipYet": "На цьому кліпі ще немає ефектів. Виберіть ефект на сторінці «Ефекти» в бібліотеці.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Не показано",
+   "configPane.notShownPartOne": "1 частина",
+   "configPane.notShownPartsMany": "{0} частин",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Створене",
+   "mediaPane.images": "Зображення",
+   "mediaPane.import": "Імпорт",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Імпортувати LUT (.cube)",
+   "mediaPane.importing": "Імпорт…",
+   "mediaPane.languages": "Мови",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Форма",
+   "speedRamp.slowest": "Найповільніше",
+   "speedRamp.smooth": "Плавно",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Пряма",
+   "start.background": "Тло",
+   "start.capcutImportFailed": "Не вдалося імпортувати чернетку CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Повернути",
+   "titleBar.edit": "Редагування",
+   "titleBar.file": "Файл",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Вигляд",
+   "trackHeader.hideLane": "Сховати доріжку",
+   "trackHeader.lockLane": "Заблокувати доріжку",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/ur.json b/src/crates/concat/locales/ur.json
+index 42b254d..49d25bf 100644
+--- a/src/crates/concat/locales/ur.json
++++ b/src/crates/concat/locales/ur.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "فولڈر",
+   "configPane.modify": "ترمیم",
+   "configPane.noEffectClipYet": "اس کلپ پر ابھی کوئی ایفیکٹ نہیں۔ لائبریری کے ایفیکٹس صفحے سے کوئی چنیں۔",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "نہیں دکھایا گیا",
+   "configPane.notShownPartOne": "1 حصہ",
+   "configPane.notShownPartsMany": "{0} حصے",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "تیار کردہ",
+   "mediaPane.images": "تصاویر",
+   "mediaPane.import": "امپورٹ کریں",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "LUT امپورٹ کریں (.cube)",
+   "mediaPane.importing": "امپورٹ ہو رہا ہے…",
+   "mediaPane.languages": "زبانیں",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "شکل",
+   "speedRamp.slowest": "سب سے سست",
+   "speedRamp.smooth": "ہموار",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "سیدھا",
+   "start.background": "پس منظر",
+   "start.capcutImportFailed": "CapCut ڈرافٹ امپورٹ نہیں ہو سکا: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "گھمائیں",
+   "titleBar.edit": "ترمیم",
+   "titleBar.file": "فائل",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "منظر",
+   "trackHeader.hideLane": "لین چھپائیں",
+   "trackHeader.lockLane": "لین لاک کریں",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/vi.json b/src/crates/concat/locales/vi.json
+index f76cead..0d848e1 100644
+--- a/src/crates/concat/locales/vi.json
++++ b/src/crates/concat/locales/vi.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "Thư mục",
+   "configPane.modify": "Sửa đổi",
+   "configPane.noEffectClipYet": "Clip này chưa có hiệu ứng nào. Hãy chọn một hiệu ứng từ trang Hiệu ứng của Thư viện.",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "Không hiển thị",
+   "configPane.notShownPartOne": "1 phần",
+   "configPane.notShownPartsMany": "{0} phần",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "Đã tạo",
+   "mediaPane.images": "Hình ảnh",
+   "mediaPane.import": "Nhập",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "Nhập LUT (.cube)",
+   "mediaPane.importing": "Đang nhập…",
+   "mediaPane.languages": "Ngôn ngữ",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "Hình dạng",
+   "speedRamp.slowest": "Chậm nhất",
+   "speedRamp.smooth": "Mượt",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "Thẳng",
+   "start.background": "Nền",
+   "start.capcutImportFailed": "Không thể nhập bản nháp CapCut: {0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "Xoay",
+   "titleBar.edit": "Sửa",
+   "titleBar.file": "Tệp",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "Xem",
+   "trackHeader.hideLane": "Ẩn làn",
+   "trackHeader.lockLane": "Khóa làn",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/zh-Hans.json b/src/crates/concat/locales/zh-Hans.json
+index 56fc66b..7942a6d 100644
+--- a/src/crates/concat/locales/zh-Hans.json
++++ b/src/crates/concat/locales/zh-Hans.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "文件夹",
+   "configPane.modify": "修改",
+   "configPane.noEffectClipYet": "此片段还没有效果。请从素材库的“效果”页面选择一个。",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "未显示",
+   "configPane.notShownPartOne": "1 个部分",
+   "configPane.notShownPartsMany": "{0} 个部分",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "已生成",
+   "mediaPane.images": "图片",
+   "mediaPane.import": "导入",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "导入 LUT（.cube）",
+   "mediaPane.importing": "正在导入…",
+   "mediaPane.languages": "语言",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "形状",
+   "speedRamp.slowest": "最慢",
+   "speedRamp.smooth": "平滑",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "直线",
+   "start.background": "背景",
+   "start.capcutImportFailed": "无法导入 CapCut 草稿：{0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "旋转",
+   "titleBar.edit": "编辑",
+   "titleBar.file": "文件",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "视图",
+   "trackHeader.hideLane": "隐藏轨道",
+   "trackHeader.lockLane": "锁定轨道",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/locales/zh-TW.json b/src/crates/concat/locales/zh-TW.json
+index cfc9183..4dcd850 100644
+--- a/src/crates/concat/locales/zh-TW.json
++++ b/src/crates/concat/locales/zh-TW.json
+@@ -262,6 +262,7 @@
+   "configPane.folder": "資料夾",
+   "configPane.modify": "修改",
+   "configPane.noEffectClipYet": "此片段尚無效果。請從素材庫的「效果」頁面選擇一個。",
++  "configPane.noSoundOnClip": "This clip has no sound of its own, so there is nothing here to change. Add a song or a voice on its own lane and mix it there.",
+   "configPane.notShown": "未顯示",
+   "configPane.notShownPartOne": "1 個部分",
+   "configPane.notShownPartsMany": "{0} 個部分",
+@@ -384,6 +385,14 @@
+   "mediaPane.generated": "已產生",
+   "mediaPane.images": "圖片",
+   "mediaPane.import": "匯入",
++  "mediaPane.record": "Record",
++  "mediaPane.recordFailed": "Recording failed: {0}",
++  "mediaPane.recordFailedEmpty": "Recording failed: no file was made. The bundled ffmpeg may not carry screen capture on this machine.",
++  "mediaPane.recordOpenProject": "Open a project first, then record.",
++  "mediaPane.recordWindowsOnly": "Screen recording works on Windows.",
++  "mediaPane.recordingSaved": "Recording saved to Media.",
++  "mediaPane.recordingScreen": "Recording the whole screen. Press Stop to finish.",
++  "mediaPane.stopRecording": "Stop",
+   "mediaPane.importALut": "匯入 LUT（.cube）",
+   "mediaPane.importing": "正在匯入…",
+   "mediaPane.languages": "語言",
+@@ -941,6 +950,8 @@
+   "speedRamp.shape": "形狀",
+   "speedRamp.slowest": "最慢",
+   "speedRamp.smooth": "平滑",
++  "speedRamp.standard": "Standard",
++  "speedRamp.velocityEffects": "Velocity effects",
+   "speedRamp.straight": "直線",
+   "start.background": "背景",
+   "start.capcutImportFailed": "無法匯入 CapCut 草稿：{0}",
+@@ -1173,6 +1184,7 @@
+   "timelinePane.rotate": "旋轉",
+   "titleBar.edit": "編輯",
+   "titleBar.file": "檔案",
++  "titleBar.resetLayout": "Reset",
+   "titleBar.view": "顯示方式",
+   "trackHeader.hideLane": "隱藏軌道",
+   "trackHeader.lockLane": "鎖定軌道",
+@@ -1327,6 +1339,7 @@
+   "loop.applied": "Loop applied. Export the video when ready.",
+   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+   "loop.lampsFull": "Lamp points are full (6). Click a point to remove it.",
++  "loop.holdsFull": "Hold points are full (12). Click a point to remove it.",
+   "loop.cameraMotion": "Camera Motion",
+   "loop.cameraStill": "Still",
+   "loop.cameraFloat": "Float",
+diff --git a/src/crates/concat/src/lib.rs b/src/crates/concat/src/lib.rs
+index e0d6908..1f5f9ce 100644
+--- a/src/crates/concat/src/lib.rs
++++ b/src/crates/concat/src/lib.rs
+@@ -1048,6 +1048,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
+         state.speech_from_dock();
+         state.remember_layout_soon();
+     }));
++    // The title bar's Reset: panels back to the default arrangement,
++    // remembered like any other layout change. The project is not
++    // touched, and undo/redo beside it are the editor's own.
++    editor.on_dock_reset(on_window!(|state| {
++        if !state.compact {
++            state.dock = dock::default_dock();
++            state.speech_from_dock();
++            state.remember_layout_soon();
++        }
++    }));
+     // Not in the compact dock: there the two seats are the monitor and
+     // the timeline, and a third would squeeze both.
+     editor.on_key_mark_opened(on_dock!(|state| {
+@@ -1145,6 +1155,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
+             );
+         });
+     });
++    editor.on_record_screen(on_window!(|state| {
++        state.toggle_screen_recording();
++    }));
+     // Font files, the way media files come in: the system's picker, and
+     // the answer later, on the window's thread.
+     editor.on_text_style_default(on_window!(|state| {
+@@ -2425,6 +2438,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
+     app.on_export_name_edited(on_window!(|state, name: SharedString| {
+         state.handle(Msg::Export(ExportMsg::NameEdited(name.to_string())));
+     }));
++    app.on_export_resolution_changed(on_window!(|state, index: i32| {
++        state.handle(Msg::Export(ExportMsg::ResolutionChanged(index)));
++    }));
+     app.on_export_rate_changed(on_window!(|state, index: i32| {
+         state.handle(Msg::Export(ExportMsg::RateChanged(index)));
+     }));
+diff --git a/src/crates/concat/src/panes/export.rs b/src/crates/concat/src/panes/export.rs
+index f5275be..670beb7 100644
+--- a/src/crates/concat/src/panes/export.rs
++++ b/src/crates/concat/src/panes/export.rs
+@@ -48,6 +48,7 @@ pub enum ExportMsg {
+     /// The sheet is dismissed.
+     Close,
+     NameEdited(String),
++    ResolutionChanged(i32),
+     RateChanged(i32),
+     CodecChanged(i32),
+     TenBitChanged(bool),
+@@ -115,7 +116,7 @@ impl Default for ExportPane {
+             open: false,
+             name: "Untitled".into(),
+             folder: home_folder("Movies"),
+-            resolution: 2,
++            resolution: 1,
+             rate: 0,
+             custom: false,
+             codec: 0,
+@@ -144,16 +145,20 @@ impl ExportPane {
+                 self.open = true;
+                 self.phase = ExportPhase::Idle;
+                 self.message.clear();
+-                // The timeline's own size: the one rung that can be picked;
+-                // and its own rate, first on the rate list. Destination
++                // 720 by default, as Kang asked; the other rungs are
++                // his to pick. Its own rate, first on the rate list.
++                // Destination
+                 // folder is set when the project opens (#750 / #836): the
+                 // project folder, or a Browse pick remembered for it.
+-                self.resolution = Self::own_rung(studio);
++                self.resolution = 1;
+                 self.rate = 0;
+                 self.follow_canvas(studio);
+             }
+             ExportMsg::Close => self.open = false,
+             ExportMsg::NameEdited(name) => self.name = name,
++            ExportMsg::ResolutionChanged(index) => {
++                self.resolution = (index.max(0) as usize).min(Self::ladder(studio).len() - 1);
++            }
+             ExportMsg::RateChanged(index) => {
+                 self.rate = (index.max(0) as usize).min(Self::rates(studio).len() - 1);
+             }
+@@ -256,17 +261,23 @@ impl ExportPane {
+         }
+     }
+ 
+-    /// The resolution ladder for this project: the standard short sides,
+-    /// with the project's own among them where it is not already - a
+-    /// custom frame has its own rung - from largest to smallest.
+-    fn ladder(studio: &Studio) -> Vec<u32> {
+-        let mut rungs: Vec<u32> = EXPORT_SHORT_SIDES.to_vec();
+-        let own = Self::own_short(studio);
+-        if !rungs.contains(&own) {
+-            rungs.push(own);
++    /// The resolution ladder the sheet offers: 480, 720, 1080, 2K and
++    /// 4K as the frame's short side, in that order. The long side
++    /// follows the project's aspect, so a 9:16 edit at 720 is
++    /// 720 x 1280 and a 16:9 one is 1280 x 720.
++    fn ladder(_studio: &Studio) -> Vec<u32> {
++        EXPORT_SHORT_SIDES.to_vec()
++    }
++
++    /// A rung as the sheet names it: "480p", "720p", "1080p", "2K", "4K".
++    fn rung_name(short: u32) -> &'static str {
++        match short {
++            1440 => "2K",
++            2160 => "4K",
++            480 => "480p",
++            720 => "720p",
++            _ => "1080p",
+         }
+-        rungs.sort_unstable_by(|a, b| b.cmp(a));
+-        rungs
+     }
+ 
+     /// The rates the sheet offers: the timeline's own first - what it is
+@@ -309,23 +320,6 @@ impl ExportPane {
+         format!("{name} fps")
+     }
+ 
+-    /// The project's short side, in pixels.
+-    fn own_short(studio: &Studio) -> u32 {
+-        let (width, height) = studio.output_size();
+-        width.min(height).max(2)
+-    }
+-
+-    /// The rung of the ladder that is the project's own size: the one
+-    /// the sheet lets be picked, since an edit exports at the size it was
+-    /// cut at. https://github.com/jub0t/Concat/issues/109
+-    fn own_rung(studio: &Studio) -> usize {
+-        let own = Self::own_short(studio);
+-        Self::ladder(studio)
+-            .iter()
+-            .position(|rung| *rung == own)
+-            .unwrap_or(0)
+-    }
+-
+     /// `short` scaled along the project's aspect and rounded to even
+     /// dimensions, which is what the encoder's chroma subsampling needs.
+     fn frame_for(studio: &Studio, short: u32) -> (u32, u32) {
+@@ -687,7 +681,7 @@ impl ExportPane {
+                     .iter()
+                     .map(|rung| {
+                         let (width, height) = Self::frame_for(studio, *rung);
+-                        format!("{width} × {height}").into()
++                        format!("{} · {width} × {height}", Self::rung_name(*rung)).into()
+                     })
+                     .collect();
+                 ModelRc::new(VecModel::from(sizes))
+@@ -942,6 +936,16 @@ mod tests {
+         }
+     }
+ 
++    /// The sheet offers 480, 720, 1080, 2K and 4K, opening on 720.
++    #[test]
++    fn the_resolution_ladder_is_kangs_five() {
++        assert_eq!(EXPORT_SHORT_SIDES, [480, 720, 1080, 1440, 2160]);
++        assert_eq!(ExportPane::default().resolution, 1);
++        assert_eq!(ExportPane::rung_name(480), "480p");
++        assert_eq!(ExportPane::rung_name(1440), "2K");
++        assert_eq!(ExportPane::rung_name(2160), "4K");
++    }
++
+     /// The timeline's rate leads the list and is not offered twice; the
+     /// NTSC fractions keep their camera names.
+     #[test]
+diff --git a/src/crates/concat/src/studio.rs b/src/crates/concat/src/studio.rs
+index 5e471d7..05cce8d 100644
+--- a/src/crates/concat/src/studio.rs
++++ b/src/crates/concat/src/studio.rs
+@@ -88,6 +88,7 @@ mod monitor;
+ mod placing;
+ mod project_files;
+ mod publish;
++mod screen_record;
+ mod speech;
+ #[cfg(test)]
+ mod speed_curve_tests;
+@@ -268,10 +269,11 @@ const WAVE_STEPS: f32 = 30.0;
+ 
+ /// The export dialog's ladders, matching its rows.
+ /// The export sheet's resolution ladder, as the short side of the frame:
+-/// 4K, QHD, 1080p, 720p. The long side follows the project's own aspect,
++/// 480p, 720p, 1080p, 2K (1440) and 4K (2160), in the order the sheet
++/// lists them. The long side follows the project's own aspect,
+ /// so a 9:16 edit exports as 1080 x 1920 and a 21:9 one as 2520 x 1080 -
+ /// the picker chooses how fine, never which way round.
+-pub const EXPORT_SHORT_SIDES: [u32; 4] = [2160, 1440, 1080, 720];
++pub const EXPORT_SHORT_SIDES: [u32; 5] = [480, 720, 1080, 1440, 2160];
+ /// Narrower than this, in logical pixels, and the workspace shows the
+ /// compact dock: a phone, a tablet held upright, a desktop window squeezed
+ /// to a corner. Four panes across less than this is four slivers.
+@@ -1196,6 +1198,9 @@ pub struct Studio {
+     /// The pointer's last place during a Loop mask gesture, in picture
+     /// percents, for drawing the gesture in flight.
+     pub loop_drag_point: Option<(f64, f64)>,
++    /// The whole-screen recording running, if one is: the bundled
++    /// ffmpeg child and the file it is writing.
++    pub screen_recording: Option<screen_record::ScreenRecording>,
+     /// Bumped when a title is double-clicked on the stage: the inspector
+     /// opens its words for typing. See `Editor.words-edit-token`.
+     pub words_edit: i32,
+@@ -3036,6 +3041,7 @@ impl Studio {
+             inspector_jump: (0, "", ""),
+             loop_state: looping::LoopState::default(),
+             loop_drag_point: None,
++            screen_recording: None,
+             words_edit: 0,
+             media_jump: 0,
+             captions_jump: 0,
+diff --git a/src/crates/concat/src/studio/chains.rs b/src/crates/concat/src/studio/chains.rs
+index 06496b7..8bf36b5 100644
+--- a/src/crates/concat/src/studio/chains.rs
++++ b/src/crates/concat/src/studio/chains.rs
+@@ -268,11 +268,12 @@ impl Studio {
+     // ── the Speed tab's curve ──
+ 
+     /// The clip the Speed tab's curve belongs to: the one selected, when it
+-    /// is a video or a sound clip. With several selected, or a still, a
+-    /// title or a shape, the curve's controls change nothing.
++    /// is a video, a still or a sound clip (Kang asked for Audio and
++    /// Speed behind Video for a picture too). With several selected, or
++    /// a title or a shape, the curve's controls change nothing.
+     pub(super) fn speed_clip(&self) -> Option<String> {
+         let id = self.sole_selection()?;
+-        matches!(self.kind_by(&id), Kind::Video | Kind::Audio).then_some(id)
++        matches!(self.kind_by(&id), Kind::Video | Kind::Image | Kind::Audio).then_some(id)
+     }
+ 
+     /// The speed graph's points on the clip under `id`, echo or document,
+diff --git a/src/crates/concat/src/studio/looping.rs b/src/crates/concat/src/studio/looping.rs
+index cc82bb4..5cb65b2 100644
+--- a/src/crates/concat/src/studio/looping.rs
++++ b/src/crates/concat/src/studio/looping.rs
+@@ -26,6 +26,9 @@ pub const OVERLAY_ID: &str = "gaskan.overlay";
+ const MAX_SHAPES: usize = 6;
+ /// How many lamp points the package's parameters hold.
+ const MAX_LAMPS: usize = 6;
++/// How many hold points the package's parameters hold: every click
++/// of the Jangkar tool adds one, up to this many.
++const MAX_HOLDS: usize = 12;
+ 
+ /// One mask shape: kind 1 ellipse add, 2 box add, 3 ellipse subtract,
+ /// 4 box subtract; centre and size as percents of the picture.
+@@ -39,7 +42,7 @@ pub struct LoopShape {
+ }
+ 
+ /// The geometry the Mask Objek tools edit: shapes, lamp points, the
+-/// anchor (yellow) and up to two hold points (orange).
++/// anchor (yellow) and up to twelve hold points (orange).
+ #[derive(Clone, PartialEq, Debug, Default)]
+ pub struct LoopGeometry {
+     pub shapes: Vec<LoopShape>,
+@@ -324,7 +327,78 @@ impl Studio {
+         self.loop_state.redo.clear();
+     }
+ 
+-    /// A pointer event on the preview overlay, in picture percents.
++    /// The selected clip's footprint: where its fitted picture lands
++    /// in the output frame. The loop shader works in the picture's
++    /// own percents, so a click on the stage - a frame percent -
++    /// must be carried into the picture before it is stored, or the
++    /// point lands beside the thing clicked whenever the picture
++    /// does not fill the frame (a 16:9 still in a 9:16 edit, a
++    /// scaled or turned clip). That was Kang's "titik meleset".
++    fn loop_footprint(&self) -> Option<Footprint> {
++        let id = self.loop_clip()?;
++        let clip = self.clip(&id)?;
++        Some(self.footprint(clip))
++    }
++
++    /// A stage fraction as picture percents, unclamped: the inverse
++    /// of the footprint, turn undone first.
++    fn loop_from_stage(&self, x: f64, y: f64) -> (f64, f64) {
++        let Some(footprint) = self.loop_footprint() else {
++            return (x * 100.0, y * 100.0);
++        };
++        let (width, height) = self.output_size();
++        let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
++        let dx = (x - footprint.cx) * width;
++        let dy = (y - footprint.cy) * height;
++        let (sin, cos) = footprint.rotation.to_radians().sin_cos();
++        let along = dx * cos + dy * sin;
++        let down = -dx * sin + dy * cos;
++        (
++            (along / (footprint.w * width).max(1e-6) + 0.5) * 100.0,
++            (down / (footprint.h * height).max(1e-6) + 0.5) * 100.0,
++        )
++    }
++
++    /// A picture percent as a stage percent, for the overlay: the
++    /// footprint applied, so a stored point is drawn where the
++    /// shader holds it.
++    fn loop_to_stage(&self, point: (f64, f64)) -> (f64, f64) {
++        let Some(footprint) = self.loop_footprint() else {
++            return point;
++        };
++        let (width, height) = self.output_size();
++        let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
++        let along = (point.0 / 100.0 - 0.5) * footprint.w * width;
++        let down = (point.1 / 100.0 - 0.5) * footprint.h * height;
++        let (sin, cos) = footprint.rotation.to_radians().sin_cos();
++        (
++            (footprint.cx + (along * cos - down * sin) / width) * 100.0,
++            (footprint.cy + (along * sin + down * cos) / height) * 100.0,
++        )
++    }
++
++    /// A mask shape carried to the stage for drawing: centre through
++    /// the footprint, size scaled by it. A turned picture's ellipse
++    /// is drawn unturned; the centre, which is what a click aims
++    /// at, is exact either way.
++    fn loop_shape_on_stage(&self, shape: &LoopShape) -> LoopShape {
++        let (x, y) = self.loop_to_stage((shape.x, shape.y));
++        let (w, h) = self
++            .loop_footprint()
++            .map_or((shape.w, shape.h), |footprint| {
++                (shape.w * footprint.w, shape.h * footprint.h)
++            });
++        LoopShape {
++            kind: shape.kind,
++            x,
++            y,
++            w,
++            h,
++        }
++    }
++
++    /// A pointer event on the preview overlay. `x`/`y` are stage
++    /// fractions; the geometry is stored in picture percents.
+     /// `kind`: 0 down, 1 drag, 2 up.
+     pub fn loop_pointer(&mut self, kind: i32, x: f32, y: f32) {
+         if !self.loop_state.active || self.loop_state.previewing {
+@@ -335,10 +409,15 @@ impl Studio {
+             // page stayed open.
+             self.loop_load();
+         }
+-        let point = (
+-            clamp_pct(f64::from(x) * 100.0),
+-            clamp_pct(f64::from(y) * 100.0),
+-        );
++        let raw = self.loop_from_stage(f64::from(x), f64::from(y));
++        // A lamp or anchor click outside the picture itself - in
++        // the letterbox beside it - places nothing, rather than a
++        // point clamped to the picture's edge.
++        let outside = !(0.0..=100.0).contains(&raw.0) || !(0.0..=100.0).contains(&raw.1);
++        if kind == 0 && matches!(self.loop_state.tool, 7 | 8) && outside {
++            return;
++        }
++        let point = (clamp_pct(raw.0), clamp_pct(raw.1));
+         match kind {
+             0 => self.loop_down(point),
+             1 => self.loop_drag(point),
+@@ -387,18 +466,25 @@ impl Studio {
+             }
+             8 => {
+                 self.loop_push_undo();
+-                // Jangkar: first click the yellow anchor (the plant's
+-                // base), the next clicks orange hold points (at most
+-                // two); a further click starts over with a new anchor.
++                // Jangkar, as Kang asked: the point lands exactly
++                // where the mouse clicked, and every click adds a
++                // new hold point - up to twelve - without clearing
++                // the ones already there. The first click also sets
++                // the yellow anchor the sway turns around; the hold
++                // points lock their patch still. Clicking a point
++                // that is already there takes that one off, the way
++                // the lamp tool does.
+                 if !self.loop_state.anchor_placed {
+                     self.loop_state.geometry.anchor = point;
+-                    self.loop_state.geometry.holds.clear();
+                     self.loop_state.anchor_placed = true;
+-                } else if self.loop_state.geometry.holds.len() < 2 {
+-                    self.loop_state.geometry.holds.push(point);
++                }
++                let holds = &mut self.loop_state.geometry.holds;
++                if let Some(at) = holds.iter().position(|hold| dist(*hold, point) < 1.5) {
++                    holds.remove(at);
++                } else if holds.len() < MAX_HOLDS {
++                    holds.push(point);
+                 } else {
+-                    self.loop_state.geometry.anchor = point;
+-                    self.loop_state.geometry.holds.clear();
++                    self.notify(&t("loop.holdsFull"), true);
+                 }
+                 self.loop_write();
+             }
+@@ -690,32 +776,30 @@ impl Studio {
+         }
+         let mut path = String::new();
+         for shape in &self.loop_state.geometry.shapes {
+-            path.push_str(&shape_path(shape));
++            path.push_str(&shape_path(&self.loop_shape_on_stage(shape)));
+         }
+         // The gesture in flight, so the area is seen while it is drawn.
+         match &self.loop_state.drag {
+             Some(LoopDrag::Outline { points }) | Some(LoopDrag::Stroke { points, .. }) => {
+                 if points.len() > 1 {
+-                    path.push_str(&format!(
+-                        "M {:.0} {:.0} ",
+-                        points[0].0 * 10.0,
+-                        points[0].1 * 10.0
+-                    ));
++                    let first = self.loop_to_stage(points[0]);
++                    path.push_str(&format!("M {:.0} {:.0} ", first.0 * 10.0, first.1 * 10.0));
+                     for point in &points[1..] {
+-                        path.push_str(&format!("L {:.0} {:.0} ", point.0 * 10.0, point.1 * 10.0));
++                        let at = self.loop_to_stage(*point);
++                        path.push_str(&format!("L {:.0} {:.0} ", at.0 * 10.0, at.1 * 10.0));
+                     }
+                     path.push_str("Z ");
+                 }
+             }
+             Some(LoopDrag::Box { from, ellipse }) => {
+                 if let Some(at) = self.loop_drag_point {
+-                    path.push_str(&shape_path(&LoopShape {
++                    path.push_str(&shape_path(&self.loop_shape_on_stage(&LoopShape {
+                         kind: if *ellipse { 1 } else { 2 },
+                         x: (from.0 + at.0) / 2.0,
+                         y: (from.1 + at.1) / 2.0,
+                         w: (at.0 - from.0).abs(),
+                         h: (at.1 - from.1).abs(),
+-                    }));
++                    })));
+                 }
+             }
+             _ => {}
+@@ -729,12 +813,12 @@ impl Studio {
+             return String::new();
+         }
+         let geometry = &self.loop_state.geometry;
+-        let mut path = circle_path(geometry.anchor, 1.6);
++        let mut path = circle_path(self.loop_to_stage(geometry.anchor), 1.6);
+         for hold in &geometry.holds {
+-            path.push_str(&circle_path(*hold, 1.3));
++            path.push_str(&circle_path(self.loop_to_stage(*hold), 1.3));
+         }
+         for lamp in &geometry.lamps {
+-            path.push_str(&circle_path(*lamp, 1.1));
++            path.push_str(&circle_path(self.loop_to_stage(*lamp), 1.1));
+         }
+         path
+     }
+@@ -917,7 +1001,7 @@ fn read_loop(effect: &Effect) -> (LoopGeometry, LoopSettings) {
+             )
+         })
+         .collect();
+-    let hold_count = (param(effect, "hold_count", 0.0).round() as usize).min(2);
++    let hold_count = (param(effect, "hold_count", 0.0).round() as usize).min(MAX_HOLDS);
+     let holds = (0..hold_count)
+         .map(|i| {
+             (
+@@ -986,9 +1070,9 @@ fn write_loop(effect: &mut Effect, geometry: &LoopGeometry, settings: &LoopSetti
+     set(
+         effect,
+         "hold_count".into(),
+-        geometry.holds.len().min(2) as f64,
++        geometry.holds.len().min(MAX_HOLDS) as f64,
+     );
+-    for i in 0..2 {
++    for i in 0..MAX_HOLDS {
+         if let Some(hold) = geometry.holds.get(i) {
+             set(effect, format!("hold{i}_x"), hold.0);
+             set(effect, format!("hold{i}_y"), hold.1);
+diff --git a/src/crates/concat/src/studio/publish.rs b/src/crates/concat/src/studio/publish.rs
+index 91c75a0..cd1bf44 100644
+--- a/src/crates/concat/src/studio/publish.rs
++++ b/src/crates/concat/src/studio/publish.rs
+@@ -56,6 +56,7 @@ impl Studio {
+                 .collect(),
+         );
+         editor.set_templates(ModelRc::from(Rc::clone(&models.templates)));
++        editor.set_screen_recording(self.screen_recording.is_some());
+         editor.set_keys_undo(hint("undo").into());
+         editor.set_keys_redo(hint("redo").into());
+         editor.set_keys_split(hint("split").into());
+diff --git a/src/crates/concat/src/studio/screen_record.rs b/src/crates/concat/src/studio/screen_record.rs
+new file mode 100644
+index 0000000..6d0423f
+--- /dev/null
++++ b/src/crates/concat/src/studio/screen_record.rs
+@@ -0,0 +1,150 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++// SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
++//! Record: the whole screen, through the bundled ffmpeg's gdigrab
++//! input on Windows, as Kang asked. The button beside Import starts
++//! it and stops it; the finished file lands in the bin through the
++//! ordinary import, so it probes and appears like any other file.
++//!
++//! The picture only: gdigrab carries no sound, and a microphone
++//! input would be a second device to choose and keep in step. The
++//! encoder is MPEG-4, the one every ffmpeg build carries - the
++//! bundled LGPL build has no libx264, and a recording that fails to
++//! start over a missing encoder is worse than a larger file.
++
++use std::io::Write;
++use std::path::PathBuf;
++use std::process::{Child, Command, Stdio};
++
++use super::*;
++
++/// A screen recording in flight: the ffmpeg child and its file.
++pub struct ScreenRecording {
++    child: Child,
++    path: PathBuf,
++}
++
++/// The ffmpeg program beside this one, where the installer puts it;
++/// on a developer's machine, whatever the path offers.
++fn ffmpeg_program() -> PathBuf {
++    if let Ok(exe) = std::env::current_exe()
++        && let Some(folder) = exe.parent()
++    {
++        let beside = folder.join(if cfg!(windows) {
++            "ffmpeg.exe"
++        } else {
++            "ffmpeg"
++        });
++        if beside.is_file() {
++            return beside;
++        }
++    }
++    PathBuf::from(if cfg!(windows) {
++        "ffmpeg.exe"
++    } else {
++        "ffmpeg"
++    })
++}
++
++impl Studio {
++    /// The Record button: start capturing the whole screen, or stop
++    /// the capture running and bring its file into the bin.
++    pub fn toggle_screen_recording(&mut self) {
++        if let Some(recording) = self.screen_recording.take() {
++            self.finish_screen_recording(recording);
++            return;
++        }
++        if !cfg!(windows) {
++            self.notify(&t("mediaPane.recordWindowsOnly"), true);
++            return;
++        }
++        let Some(project) = self
++            .session
++            .as_ref()
++            .map(|session| PathBuf::from(session.path()))
++        else {
++            self.notify(&t("mediaPane.recordOpenProject"), true);
++            return;
++        };
++        let stamp = std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .map(|since| since.as_millis())
++            .unwrap_or_default();
++        let folder = project.join("video");
++        if let Err(error) = std::fs::create_dir_all(&folder) {
++            self.notify(&tf("mediaPane.recordFailed", &[&error.to_string()]), true);
++            return;
++        }
++        let path = folder.join(format!("screen-{stamp}.mp4"));
++        // gdigrab's desktop is the whole screen, GASKAN's own window
++        // included. The mouse is drawn, as a tutorial wants it.
++        let child = Command::new(ffmpeg_program())
++            .args([
++                "-y",
++                "-f",
++                "gdigrab",
++                "-framerate",
++                "30",
++                "-draw_mouse",
++                "1",
++                "-i",
++                "desktop",
++                "-c:v",
++                "mpeg4",
++                "-q:v",
++                "3",
++                "-pix_fmt",
++                "yuv420p",
++            ])
++            .arg(&path)
++            .stdin(Stdio::piped())
++            .stdout(Stdio::null())
++            .stderr(Stdio::null())
++            .spawn();
++        match child {
++            Ok(child) => {
++                self.screen_recording = Some(ScreenRecording { child, path });
++                self.notify(&t("mediaPane.recordingScreen"), false);
++            }
++            Err(error) => {
++                self.notify(&tf("mediaPane.recordFailed", &[&error.to_string()]), true);
++            }
++        }
++    }
++
++    /// Stop ffmpeg the way it asks to be stopped - `q` on its stdin,
++    /// so the file's index is written - then import what it made.
++    fn finish_screen_recording(&mut self, mut recording: ScreenRecording) {
++        if let Some(stdin) = recording.child.stdin.as_mut() {
++            let _ = stdin.write_all(b"q");
++            let _ = stdin.flush();
++        }
++        // A wedged capture must not wedge the window with it.
++        let mut waited = 0;
++        loop {
++            match recording.child.try_wait() {
++                Ok(Some(_)) => break,
++                Ok(None) if waited < 50 => {
++                    std::thread::sleep(std::time::Duration::from_millis(100));
++                    waited += 1;
++                }
++                _ => {
++                    let _ = recording.child.kill();
++                    let _ = recording.child.wait();
++                    break;
++                }
++            }
++        }
++        if recording.path.is_file()
++            && std::fs::metadata(&recording.path)
++                .map(|meta| meta.len() > 0)
++                .unwrap_or(false)
++        {
++            self.notify(&t("mediaPane.recordingSaved"), false);
++            self.handle(crate::panes::Msg::Media(
++                crate::panes::media_bin::MediaMsg::Import(vec![recording.path]),
++            ));
++        } else {
++            self.notify(&t("mediaPane.recordFailedEmpty"), true);
++        }
++    }
++}
+diff --git a/src/crates/concat/src/studio/stage.rs b/src/crates/concat/src/studio/stage.rs
+index 87e6091..8076281 100644
+--- a/src/crates/concat/src/studio/stage.rs
++++ b/src/crates/concat/src/studio/stage.rs
+@@ -21,6 +21,49 @@ fn write_number(clip: &mut Item, property: KeyProperty, value: f64, at: Tick) {
+     doc_view::write_at(doc_view::animated_mut(clip, property), value, at);
+ }
+ 
++/// The animated stickers: effect layers whose package carries a
++/// place of its own (pos_x/pos_y/zoom_x/zoom_y, in percents), so
++/// they can be dragged and resized on the monitor like a picture.
++/// Other layers treat everything beneath them and have no box.
++pub(super) fn animated_sticker(clip: &Item) -> Option<(f64, f64, f64, f64)> {
++    const PACKAGES: [&str; 11] = [
++        "gaskan.beat-ring",
++        "gaskan.beat-bars",
++        "gaskan.wave-line",
++        "gaskan.waveform-thin",
++        "gaskan.neon-city-bars",
++        "gaskan.rainbow-bars",
++        "gaskan.ring-blue-green",
++        "gaskan.spiral-ring",
++        "gaskan.music-staff",
++        "gaskan.rainbow-flowers",
++        "gaskan.glow-runner",
++    ];
++    let effect = doc_view::chain(&clip.effects).into_iter().next()?;
++    if !PACKAGES.contains(&effect.package.as_str()) {
++        return None;
++    }
++    Some((
++        doc_view::param_or(effect, "pos_x", 50.0),
++        doc_view::param_or(effect, "pos_y", 50.0),
++        doc_view::param_or(effect, "zoom_x", 100.0),
++        doc_view::param_or(effect, "zoom_y", 100.0),
++    ))
++}
++
++/// Writes an animated sticker's place into its first effect.
++fn set_sticker_place(clip: &mut Item, pos_x: f64, pos_y: f64, zoom_x: f64, zoom_y: f64) {
++    for entry in clip.effects.iter_mut() {
++        if let Some(effect) = entry.known_mut() {
++            doc_view::set_param(effect, "pos_x", pos_x);
++            doc_view::set_param(effect, "pos_y", pos_y);
++            doc_view::set_param(effect, "zoom_x", zoom_x);
++            doc_view::set_param(effect, "zoom_y", zoom_y);
++            return;
++        }
++    }
++}
++
+ impl Studio {
+     // ── the stage ──
+     //
+@@ -33,6 +76,17 @@ impl Studio {
+     /// Where `clip` lands in the output frame. The compositor's own rule —
+     /// contain-fitted, then the transform — restated in fractions.
+     pub fn footprint(&self, clip: &Item) -> Footprint {
++        // An animated sticker's box is its place: centre and size
++        // as fractions of the frame, unturned.
++        if let Some((pos_x, pos_y, zoom_x, zoom_y)) = animated_sticker(clip) {
++            return Footprint {
++                cx: pos_x / 100.0,
++                cy: pos_y / 100.0,
++                w: (zoom_x / 100.0).max(0.01),
++                h: (zoom_y / 100.0).max(0.01),
++                rotation: 0.0,
++            };
++        }
+         let (width, height) = self.output_size();
+         let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
+         let kind = self.kind(clip);
+@@ -155,7 +209,7 @@ impl Studio {
+         doc_view::items(doc)
+             .into_iter()
+             .filter(|(_, clip)| {
+-                self.kind(clip).is_visual()
++                (self.kind(clip).is_visual() || animated_sticker(clip).is_some())
+                     && doc_view::lane(doc, clip.lane).is_some_and(|lane| lane.visible)
+                     && clip.start <= playhead
+                     && playhead < doc_view::end(clip)
+@@ -179,7 +233,9 @@ impl Studio {
+                     w: footprint.w as f32,
+                     h: footprint.h as f32,
+                     rotation: footprint.rotation as f32,
+-                    scale: clip.picture.scale.value as f32,
++                    scale: animated_sticker(clip)
++                        .map_or(clip.picture.scale.value, |(_, _, zoom_x, _)| zoom_x / 100.0)
++                        as f32,
+                     mask: -1,
+                     ..Default::default()
+                 };
+@@ -299,10 +355,17 @@ impl Studio {
+                 // A keyed clip is dragged from where its ride has it at
+                 // the playhead, not from a constant nothing shows.
+                 let at = at_playhead(clip, playhead);
+-                StageOrigin {
+-                    clip: shown,
+-                    offset_x: shown_at(clip, KeyProperty::OffsetX, at),
+-                    offset_y: shown_at(clip, KeyProperty::OffsetY, at),
++                match animated_sticker(clip) {
++                    Some((pos_x, pos_y, _, _)) => StageOrigin {
++                        clip: shown,
++                        offset_x: pos_x / 100.0 - 0.5,
++                        offset_y: pos_y / 100.0 - 0.5,
++                    },
++                    None => StageOrigin {
++                        clip: shown,
++                        offset_x: shown_at(clip, KeyProperty::OffsetX, at),
++                        offset_y: shown_at(clip, KeyProperty::OffsetY, at),
++                    },
+                 }
+             })
+             .collect();
+@@ -392,7 +455,8 @@ impl Studio {
+         let rotation = clip.picture.rotation.value;
+         self.flush_commit();
+         self.begin_echo();
+-        self.gesture = if grip == 4 {
++        let sticker = animated_sticker(&clip);
++        self.gesture = if grip == 4 && sticker.is_none() {
+             Gesture::StageRotate {
+                 clip: id.to_owned(),
+                 rotation: shown_at(&clip, KeyProperty::Rotation, at),
+@@ -435,6 +499,14 @@ impl Studio {
+                 clip: id.to_owned(),
+                 across,
+                 stretch: match (figure, across) {
++                    _ if sticker.is_some() => {
++                        let (_, _, zoom_x, zoom_y) = sticker.unwrap();
++                        if across {
++                            zoom_x / 100.0
++                        } else {
++                            zoom_y / 100.0
++                        }
++                    }
+                     (Some((w, _)), true) => w,
+                     (Some((_, h)), false) => h,
+                     // A keyed pull is dragged from where its ride has it.
+@@ -448,7 +520,10 @@ impl Studio {
+         } else {
+             Gesture::StageScale {
+                 clip: id.to_owned(),
+-                scale: shown_at(&clip, KeyProperty::Scale, at),
++                scale: sticker.map_or_else(
++                    || shown_at(&clip, KeyProperty::Scale, at),
++                    |(_, _, zoom_x, zoom_y)| (zoom_x + zoom_y) / 200.0,
++                ),
+                 centre,
+                 from: dx.hypot(dy).max(1.0),
+                 half,
+@@ -547,9 +622,19 @@ impl Studio {
+                         (origin.offset_y + dy).clamp(-1.0, 1.0),
+                     );
+                     self.echo_edit(&origin.clip, |clip| {
+-                        let at = at_playhead(clip, playhead);
+-                        write_number(clip, KeyProperty::OffsetX, x, at);
+-                        write_number(clip, KeyProperty::OffsetY, y, at);
++                        if let Some((_, _, zoom_x, zoom_y)) = animated_sticker(clip) {
++                            set_sticker_place(
++                                clip,
++                                (0.5 + x) * 100.0,
++                                (0.5 + y) * 100.0,
++                                zoom_x,
++                                zoom_y,
++                            );
++                        } else {
++                            let at = at_playhead(clip, playhead);
++                            write_number(clip, KeyProperty::OffsetX, x, at);
++                            write_number(clip, KeyProperty::OffsetY, y, at);
++                        }
+                     });
+                 }
+             }
+@@ -620,8 +705,13 @@ impl Studio {
+                     }
+                 }
+                 self.echo_edit(clip, |clip| {
+-                    let at = at_playhead(clip, playhead);
+-                    write_number(clip, KeyProperty::Scale, next.clamp(0.05, 8.0), at);
++                    if let Some((pos_x, pos_y, _, _)) = animated_sticker(clip) {
++                        let zoom = next.clamp(0.05, 4.0) * 100.0;
++                        set_sticker_place(clip, pos_x, pos_y, zoom, zoom);
++                    } else {
++                        let at = at_playhead(clip, playhead);
++                        write_number(clip, KeyProperty::Scale, next.clamp(0.05, 8.0), at);
++                    }
+                 });
+             }
+             Gesture::StageStretch {
+@@ -647,7 +737,16 @@ impl Studio {
+                 let across = *across;
+                 self.echo_edit(clip, |clip| {
+                     let at = at_playhead(clip, playhead);
+-                    if let Some(shape) = doc_view::shape_mut(clip)
++                    if let Some((pos_x, pos_y, zoom_x, zoom_y)) = animated_sticker(clip) {
++                        // A side grip pulls the sticker longer or
++                        // wider on that axis alone.
++                        let zoom = next.clamp(0.05, 4.0) * 100.0;
++                        if across {
++                            set_sticker_place(clip, pos_x, pos_y, zoom, zoom_y);
++                        } else {
++                            set_sticker_place(clip, pos_x, pos_y, zoom_x, zoom);
++                        }
++                    } else if let Some(shape) = doc_view::shape_mut(clip)
+                         && (across || !doc_view::is_line(&shape.kind))
+                     {
+                         if across {
+@@ -889,6 +988,17 @@ impl Studio {
+                     },
+                 });
+             }
++            // An animated sticker's place, from its drag or grips:
++            // the whole picture chain, as the patch carries it.
++            if doc_view::chain_owned(&after.effects) != doc_view::chain_owned(&before.effects) {
++                commands.push(Command::UpdateClip {
++                    item,
++                    patch: ItemPatch {
++                        effects: Some(doc_view::chain_owned(&after.effects)),
++                        ..Default::default()
++                    },
++                });
++            }
+             // A title's wrap width or box height, from its grips.
+             if let Some(text) = doc_view::title(after)
+                 && doc_view::title(before) != Some(text)
+diff --git a/src/crates/concat/src/studio/templates.rs b/src/crates/concat/src/studio/templates.rs
+index 0bfab1b..34b63ff 100644
+--- a/src/crates/concat/src/studio/templates.rs
++++ b/src/crates/concat/src/studio/templates.rs
+@@ -645,6 +645,37 @@ impl Studio {
+                     Some(0.2),
+                 ),
+             ],
++            // Kang's three: Subscribe on red with white words, and
++            // Like and Follow in cyan-blue words with a white edge.
++            "subscribe-red-white" => subscribe(
++                at,
++                rgb(0xff, 0x2e, 0x2e),
++                rgb(0xc1, 0x12, 0x1f),
++                "SUBSCRIBE",
++                None,
++            ),
++            "like-cyan" => vec![text(
++                at,
++                3.0,
++                Title {
++                    stroke_width: 0.012,
++                    stroke_color: Color::WHITE,
++                    shadow: false,
++                    ..title("Like", "Montserrat", 0.14, 900.0, rgb(0x00, 0xc2, 0xff))
++                },
++                None,
++            )],
++            "follow-cyan" => vec![text(
++                at,
++                3.0,
++                Title {
++                    stroke_width: 0.012,
++                    stroke_color: Color::WHITE,
++                    shadow: false,
++                    ..title("Follow", "Montserrat", 0.14, 900.0, rgb(0x00, 0xc2, 0xff))
++                },
++                None,
++            )],
+             _ => return,
+         };
+         let created = self.apply_making(Command::Batch { commands });
+diff --git a/src/crates/concat/ui/app.slint b/src/crates/concat/ui/app.slint
+index f8a6e25..bb46244 100644
+--- a/src/crates/concat/ui/app.slint
++++ b/src/crates/concat/ui/app.slint
+@@ -379,6 +379,7 @@ export component App inherits Window {
+     callback export-closed();
+     callback export-name-edited(name: string);
+     callback export-browse();
++    callback export-resolution-changed(index: int);
+     callback export-rate-changed(index: int);
+     callback export-codec-changed(index: int);
+     callback export-ten-bit-changed(on: bool);
+@@ -746,6 +747,9 @@ export component App inherits Window {
+                 minimize => { root.titlebar-minimize(); }
+                 close => { root.titlebar-close(); }
+                 open-settings => { root.open-settings(); }
++                backward => { Editor.undo(); }
++                forward => { Editor.redo(); }
++                reset-layout => { Editor.dock-reset(); }
+                 add-pane(kind) => { Editor.dock-add(kind); }
+                 export-clicked => { root.export-clicked(); }
+             }
+@@ -939,6 +943,7 @@ export component App inherits Window {
+         closed => { root.export-closed(); }
+         name-edited(name) => { root.export-name-edited(name); }
+         browse => { root.export-browse(); }
++        resolution-changed(index) => { root.export-resolution-changed(index); }
+         rate-changed(index) => { root.export-rate-changed(index); }
+         codec-changed(index) => { root.export-codec-changed(index); }
+         ten-bit-changed(on) => { root.export-ten-bit-changed(on); }
+diff --git a/src/crates/concat/ui/dialogs/export.slint b/src/crates/concat/ui/dialogs/export.slint
+index b1444a8..515bc4f 100644
+--- a/src/crates/concat/ui/dialogs/export.slint
++++ b/src/crates/concat/ui/dialogs/export.slint
+@@ -299,6 +299,7 @@ component DestinationSection inherits DialogSection {
+ component OutputSection inherits DialogSection {
+     in property <ExportData> data;
+ 
++    callback resolution-changed(index: int);
+     callback rate-changed(index: int);
+     callback bitrate-changed(mbps: float);
+     callback codec-changed(index: int);
+@@ -310,18 +311,13 @@ component OutputSection inherits DialogSection {
+ 
+     DialogRow {
+         label: I18n.t("export.resolution");
+-        // The timeline's own size, which is the size it exports at: a
+-        // 9:16 edit is 1080 × 1920. A fact, not a choice.
+-        // https://github.com/jub0t/Concat/issues/109
+-        HorizontalLayout {
+-            alignment: end;
+-            Text {
+-                text: root.data.resolutions[root.data.resolution];
+-                color: Theme.fg;
+-                font-family: Theme.font-technical;
+-                font-size: Theme.fs;
+-                vertical-alignment: center;
+-            }
++        // 480, 720, 1080, 2K or 4K, 720 unless another is picked.
++        // Each rung names the size this project comes out at, so a
++        // 9:16 edit reads "720p · 720 × 1280".
++        Select {
++            current: root.data.resolution;
++            options: root.data.resolutions;
++            changed(index) => { root.resolution-changed(index); }
+         }
+     }
+ 
+@@ -624,6 +620,7 @@ export component ExportDialog inherits Rectangle {
+     callback closed();
+     callback name-edited(name: string);
+     callback browse();
++    callback resolution-changed(index: int);
+     callback rate-changed(index: int);
+     callback codec-changed(index: int);
+     callback ten-bit-changed(on: bool);
+@@ -759,6 +756,7 @@ export component ExportDialog inherits Rectangle {
+                         }
+                         if !root.running: OutputSection {
+                             data: root.data;
++                            resolution-changed(index) => { root.resolution-changed(index); }
+                             bitrate-changed(mbps) => { root.bitrate-changed(mbps); }
+                             rate-changed(index) => { root.rate-changed(index); }
+                             codec-changed(index) => { root.codec-changed(index); }
+@@ -799,6 +797,7 @@ export component ExportDialog inherits Rectangle {
+                             OutputSection {
+                                 first: true;
+                                 data: root.data;
++                                resolution-changed(index) => { root.resolution-changed(index); }
+                                 bitrate-changed(mbps) => { root.bitrate-changed(mbps); }
+                                 rate-changed(index) => { root.rate-changed(index); }
+                                 codec-changed(index) => { root.codec-changed(index); }
+@@ -835,6 +834,7 @@ export component ExportDialog inherits Rectangle {
+                             OutputSection {
+                                 first: true;
+                                 data: root.data;
++                                resolution-changed(index) => { root.resolution-changed(index); }
+                                 bitrate-changed(mbps) => { root.bitrate-changed(mbps); }
+                                 rate-changed(index) => { root.rate-changed(index); }
+                                 codec-changed(index) => { root.codec-changed(index); }
+diff --git a/src/crates/concat/ui/editor.slint b/src/crates/concat/ui/editor.slint
+index b3b6031..ff2b5aa 100644
+--- a/src/crates/concat/ui/editor.slint
++++ b/src/crates/concat/ui/editor.slint
+@@ -58,6 +58,9 @@ export global Editor {
+     /// The window's add-panel list was used. Where it lands is the layout's
+     /// business, not the caller's — see `dock-add` in main.rs.
+     callback dock-add(kind: PaneKind);
++    /// The title bar's Reset: the panel layout back to the default
++    /// arrangement. The project is untouched.
++    callback dock-reset();
+     /// A seat closed itself. The seat beside it takes the room, which is the
+     /// split they were two halves of ceasing to exist.
+     callback dock-remove(seat: int);
+@@ -91,6 +94,11 @@ export global Editor {
+     in-out property <int> media-jump-token;
+ 
+     callback import-media();
++    /// Record the whole screen (Windows, the bundled ffmpeg's
++    /// gdigrab), or stop the recording running; the finished file
++    /// lands in the bin like an import.
++    callback record-screen();
++    in-out property <bool> screen-recording;
+     callback media-filter-changed(filter: MediaFilter);
+     callback media-sort-changed(index: int);
+     callback media-select(id: int, toggle: bool, range: bool);
+diff --git a/src/crates/concat/ui/inspector/clip-inspector.slint b/src/crates/concat/ui/inspector/clip-inspector.slint
+index 3e7ea04..12e2563 100644
+--- a/src/crates/concat/ui/inspector/clip-inspector.slint
++++ b/src/crates/concat/ui/inspector/clip-inspector.slint
+@@ -1349,17 +1349,33 @@ export component SpeedPanel inherits VerticalLayout {
+                 label: I18n.t("common.speed");
+ 
+                 SegmentedControl {
+-                    // A press assigns `current` inside the control, which
+-                    // ends a plain binding: so it is set again from Rust's
+-                    // word whenever the selection or an undo changes it.
+-                    property <bool> truth: root.curved;
+-                    changed truth => { self.current = self.truth ? 1 : 0; }
+-
+-                    options: [I18n.t("speedRamp.constant"), I18n.t("speedRamp.curve")];
+-                    icons: [Glyph.speed-constant, Glyph.speed-curve];
+-                    current: root.curved ? 1 : 0;
++                    // Standard, Curve, Velocity effects, as Kang named
++                    // them: Standard is the constant rate, Curve a
++                    // hand-shaped ramp, Velocity effects the preset
++                    // ramps. A press assigns `current` inside the
++                    // control, which ends a plain binding: so it is set
++                    // again from Rust's word whenever the selection or
++                    // an undo changes it.
++                    property <int> truth: !root.curved ? 0
++                        : root.preset >= 0 ? 2 : 1;
++                    changed truth => { self.current = self.truth; }
++
++                    options: [I18n.t("speedRamp.standard"),
++                        I18n.t("speedRamp.curve"),
++                        I18n.t("speedRamp.velocityEffects")];
++                    icons: [Glyph.speed-constant, Glyph.speed-curve,
++                        Glyph.speed-curve];
++                    current: !root.curved ? 0 : root.preset >= 0 ? 2 : 1;
+                     changed(index) => {
+-                        SpeedRamp.toggle-curve(index == 1);
++                        if (index == 0) {
++                            SpeedRamp.toggle-curve(false);
++                        } else if (index == 1) {
++                            SpeedRamp.toggle-curve(true);
++                        } else {
++                            SpeedRamp.toggle-curve(true);
++                            SpeedRamp.pick-preset(root.preset >= 0
++                                ? root.preset : 0);
++                        }
+                         root.commit();
+                     }
+                 }
+@@ -1440,7 +1456,10 @@ export component SpeedPanel inherits VerticalLayout {
+             }
+ 
+             if !root.curved: Param {
+-                label: I18n.t("common.rate");
++                // The visible slider Kang asked to drag left and
++                // right; the number field beside it stays.
++                rail: true;
++                label: I18n.t("common.speed");
+                 value <=> root.speed;
+                 // The engine's full range. The track is linear, so the
+                 // useful 0.25-4x band sits left of centre and the number
+@@ -1454,6 +1473,28 @@ export component SpeedPanel inherits VerticalLayout {
+                 unit: "x";
+                 changed(v) => { root.set(ClipField.speed, v); root.commit(); }
+             }
++
++            // How long the clip now runs; it follows the slider as
++            // the rate retimes the clip.
++            Row {
++                label: I18n.t("common.duration");
++                Text {
++                    text: "\{Math.round(root.selected.duration * 10) / 10}s";
++                    color: Theme.fg;
++                    font-family: Theme.font-technical;
++                    font-size: Theme.fs;
++                    vertical-alignment: center;
++                }
++            }
++
++            SwitchRow {
++                label: I18n.t("clipInspector.changePitchWithSpeed");
++                checked: !root.selected.preserve-pitch;
++                toggled(on) => {
++                    root.set(ClipField.preserve-pitch, on ? 0 : 1);
++                    root.commit();
++                }
++            }
+         }
+     }
+ }
+diff --git a/src/crates/concat/ui/primitives/scrollbar.slint b/src/crates/concat/ui/primitives/scrollbar.slint
+index 96bca9b..28442de 100644
+--- a/src/crates/concat/ui/primitives/scrollbar.slint
++++ b/src/crates/concat/ui/primitives/scrollbar.slint
+@@ -108,6 +108,10 @@ export component ThinHScrollbar inherits Rectangle {
+     in property <length> offset;
+     in property <length> min-thumb: 24px;
+     in property <float> max-thumb: 1.0;
++    /// The thumb's colour; the timeline's bar is light yellow, as
++    /// Kang asked, the rest keep the hairline colour.
++    in property <color> thumb-color: Theme.line-strong;
++    in property <color> thumb-hover-color: Theme.fg-dim;
+ 
+     callback scrolled(offset: length);
+ 
+@@ -132,7 +136,8 @@ export component ThinHScrollbar inherits Rectangle {
+         width: root.thumb-w;
+         height: (grab.pressed || grab.has-hover) ? 8px : 5px;
+         border-radius: self.height / 2;
+-        background: (grab.pressed || grab.has-hover) ? Theme.fg-dim : Theme.line-strong;
++        background: (grab.pressed || grab.has-hover)
++            ? root.thumb-hover-color : root.thumb-color;
+ 
+         animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+     }
+diff --git a/src/crates/concat/ui/title-bar.slint b/src/crates/concat/ui/title-bar.slint
+index 8fd3bcd..330eb08 100644
+--- a/src/crates/concat/ui/title-bar.slint
++++ b/src/crates/concat/ui/title-bar.slint
+@@ -156,6 +156,13 @@ export component TitleBar inherits Rectangle {
+     in property <int> keyboard-menu: -1;
+     in property <int> keyboard-token;
+     callback open-settings();
++    /// Backward and Forward: undo and redo, beside the add-panel
++    /// button and before Export, as Kang marked them.
++    callback backward();
++    callback forward();
++    /// Reset the panel layout to the arrangement the editor opens
++    /// with. The project itself is untouched.
++    callback reset-layout();
+     /// A view was picked from the add-panel list.
+     callback add-pane(kind: PaneKind);
+     callback export-clicked();
+@@ -264,6 +271,27 @@ export component TitleBar inherits Rectangle {
+         // it through. A seat's own corner button changes or closes that seat;
+         // this is the only place a seat can be brought into existence, which
+         // is why it lives on the window and not in a pane.
++        if !root.minimal && !root.covered: VerticalLayout {
++            alignment: center;
++            HeaderIconButton {
++                glyph: Glyph.undo;
++                clicked => { root.backward(); }
++            }
++        }
++        if !root.minimal && !root.covered: VerticalLayout {
++            alignment: center;
++            HeaderIconButton {
++                glyph: Glyph.redo;
++                clicked => { root.forward(); }
++            }
++        }
++        if !root.minimal && !root.covered: VerticalLayout {
++            alignment: center;
++            MenuLabel {
++                label: I18n.t("titleBar.resetLayout");
++                clicked => { root.reset-layout(); }
++            }
++        }
+         if !root.minimal && !root.covered: VerticalLayout {
+             alignment: center;
+             AddPaneButton {
+diff --git a/src/crates/concat/ui/workspace/config-pane.slint b/src/crates/concat/ui/workspace/config-pane.slint
+index 4e11917..4c38e36 100644
+--- a/src/crates/concat/ui/workspace/config-pane.slint
++++ b/src/crates/concat/ui/workspace/config-pane.slint
+@@ -347,12 +347,12 @@ export component ConfigPane inherits Rectangle {
+         : root.is-sound-layer ? ["Audio"]
+         : root.is-shape ? ["Video", "Animation"]
+         : root.is-image ? (root.has-chain
+-            ? ["Video", "Animation", "Adjust", "Effects"]
+-            : ["Video", "Animation", "Adjust"])
++            ? ["Video", "Audio", "Speed", "Animation", "Adjust", "Effects"]
++            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
+         : root.is-audio ? ["Audio", "Speed"]
+         : !root.selected.has-sound ? (root.has-chain
+-            ? ["Video", "Speed", "Animation", "Adjust", "Effects"]
+-            : ["Video", "Speed", "Animation", "Adjust"])
++            ? ["Video", "Audio", "Speed", "Animation", "Adjust", "Effects"]
++            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
+         : root.has-chain
+             ? ["Video", "Audio", "Speed", "Animation", "Adjust", "Effects"]
+             : ["Video", "Audio", "Speed", "Animation", "Adjust"];
+@@ -376,12 +376,14 @@ export component ConfigPane inherits Rectangle {
+         : root.is-sound-layer ? ["Audio"]
+         : root.is-shape ? ["Video", "Animation"]
+         : root.is-image ? (root.has-chain
+-            ? ["Video", "Animation", "Adjust", I18n.t("common.effects")]
+-            : ["Video", "Animation", "Adjust"])
++            ? ["Video", "Audio", "Speed", "Animation", "Adjust",
++                I18n.t("common.effects")]
++            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
+         : root.is-audio ? ["Audio", "Speed"]
+         : !root.selected.has-sound ? (root.has-chain
+-            ? ["Video", "Speed", "Animation", "Adjust", I18n.t("common.effects")]
+-            : ["Video", "Speed", "Animation", "Adjust"])
++            ? ["Video", "Audio", "Speed", "Animation", "Adjust",
++                I18n.t("common.effects")]
++            : ["Video", "Audio", "Speed", "Animation", "Adjust"])
+         : root.has-chain
+             ? ["Video", "Audio", "Speed", "Animation", "Adjust",
+                 I18n.t("common.effects")]
+@@ -1005,6 +1007,17 @@ export component ConfigPane inherits Rectangle {
+                 // Audio: the level and fades, then the voice and room chain
+                 // under them, the way an audio tab is usually laid out.
+                 if root.showing == "Sound": VerticalLayout {
++                    // A still, or a video with no sound of its own,
++                    // still gets its Audio tab behind Video, as Kang
++                    // asked; said plainly that there is no sound on
++                    // this clip for the controls below to change.
++                    if !root.selected.has-sound && !root.is-audio
++                        && !root.is-sound-layer: Text {
++                        text: I18n.t("configPane.noSoundOnClip");
++                        color: Theme.fg-muted;
++                        font-size: Theme.fs-prose;
++                        wrap: word-wrap;
++                    }
+                     // A sound clip's speed sits in the panel's Playback,
+                     // beside its fades and pitch. A picture's sound rides
+                     // the picture's, set under Video › Basic.
+diff --git a/src/crates/concat/ui/workspace/media-pane.slint b/src/crates/concat/ui/workspace/media-pane.slint
+index d2d35ae..cc93f97 100644
+--- a/src/crates/concat/ui/workspace/media-pane.slint
++++ b/src/crates/concat/ui/workspace/media-pane.slint
+@@ -311,6 +311,11 @@ component ImportButton inherits Rectangle {
+     in property <string> label: I18n.t("mediaPane.import");
+     in property <string> busy-label: I18n.t("mediaPane.importing");
+     in property <Glyph> glyph: Glyph.import;
++    /// A green circled + before the words, as Kang marked Import.
++    in property <bool> green-plus;
++    /// A red dot before the words, for Record; filled while recording.
++    in property <bool> record-dot;
++    in property <bool> recording;
+ 
+     callback clicked();
+ 
+@@ -359,7 +364,35 @@ component ImportButton inherits Rectangle {
+         padding-right: 18px;
+         spacing: 8px;
+ 
+-        VerticalLayout {
++        if root.green-plus: VerticalLayout {
++            alignment: center;
++            Rectangle {
++                width: 16px;
++                height: 16px;
++                border-radius: 8px;
++                background: #22c55e;
++                Text {
++                    width: parent.width;
++                    height: parent.height;
++                    text: "+";
++                    color: #ffffff;
++                    font-size: 13px;
++                    font-weight: 800;
++                    horizontal-alignment: center;
++                    vertical-alignment: center;
++                }
++            }
++        }
++        if root.record-dot: VerticalLayout {
++            alignment: center;
++            Rectangle {
++                width: 11px;
++                height: 11px;
++                border-radius: root.recording ? 2px : 5.5px;
++                background: #e01e2b;
++            }
++        }
++        if !root.green-plus && !root.record-dot: VerticalLayout {
+             alignment: center;
+             Icon {
+                 glyph: root.glyph;
+@@ -1905,6 +1938,12 @@ export component SubscribeGrid inherits Rectangle {
+     callback placed(id: string);
+ 
+     property <[TemplatePresetData]> presets: [
++        { id: "subscribe-red-white", label: "Subscribe", sample: "SUBSCRIBE",
++            from: #ff2e2e, to: #c1121f },
++        { id: "like-cyan", label: "Like", sample: "Like",
++            from: #00c2ff, to: #155eef },
++        { id: "follow-cyan", label: "Follow", sample: "Follow",
++            from: #00c2ff, to: #155eef },
+         { id: "subscribe-red", label: "Subscribe Red", sample: "SUBSCRIBE",
+             from: #ff7a6b, to: #c1121f },
+         { id: "subscribe-pink", label: "Subscribe Pink", sample: "SUBSCRIBE",
+@@ -2087,6 +2126,9 @@ export component MediaPane inherits Rectangle {
+     callback captions-export-srt();
+ 
+     callback import-media();
++    /// Record the whole screen, or stop the recording running.
++    callback record-screen();
++    in property <bool> screen-recording;
+     callback filter-changed(filter: MediaFilter);
+     /// The sort dropdown beside the import button picked a new order.
+     callback sort-changed(index: int);
+@@ -3042,9 +3084,21 @@ export component MediaPane inherits Rectangle {
+                         // rows that failed to line up.
+                         height: Theme.h;
+                         horizontal-stretch: 0;
++                        green-plus: true;
+                         busy: root.importing;
+                         clicked => { root.import-media(); }
+                     }
++                    ImportButton {
++                        height: Theme.h;
++                        horizontal-stretch: 0;
++                        record-dot: true;
++                        recording: root.screen-recording;
++                        label: root.screen-recording
++                            ? I18n.t("mediaPane.stopRecording")
++                            : I18n.t("mediaPane.record");
++                        busy-label: I18n.t("mediaPane.record");
++                        clicked => { root.record-screen(); }
++                    }
+                     Rectangle { horizontal-stretch: 1; }
+                     // Sort, and sort only: narrowing the bin by kind is the
+                     // sidebar's, where each kind carries its count and the
+diff --git a/src/crates/concat/ui/workspace/seat.slint b/src/crates/concat/ui/workspace/seat.slint
+index 6aadf50..1887f86 100644
+--- a/src/crates/concat/ui/workspace/seat.slint
++++ b/src/crates/concat/ui/workspace/seat.slint
+@@ -137,6 +137,8 @@ export component Seat inherits Rectangle {
+             captions-export-srt => { Editor.captions-export-srt(); }
+ 
+             import-media => { Editor.import-media(); }
++            record-screen => { Editor.record-screen(); }
++            screen-recording: Editor.screen-recording;
+             filter-changed(filter) => { Editor.media-filter-changed(filter); }
+             sort-changed(index) => { Editor.media-sort-changed(index); }
+             floor-pressed => {
+diff --git a/src/crates/concat/ui/workspace/timeline-pane.slint b/src/crates/concat/ui/workspace/timeline-pane.slint
+index 076d85a..2494cb0 100644
+--- a/src/crates/concat/ui/workspace/timeline-pane.slint
++++ b/src/crates/concat/ui/workspace/timeline-pane.slint
+@@ -625,6 +625,9 @@ export component TimelinePane inherits Rectangle {
+             // to, so the thumb cannot vanish from under a drag.
+             // https://github.com/jub0t/Concat/issues/237
+             ThinHScrollbar {
++                // Light yellow, as Kang marked it.
++                thumb-color: #f2d06b;
++                thumb-hover-color: #ffe08a;
+                 x: lanes.x;
+                 y: parent.height - self.height;
+                 width: lanes.width;

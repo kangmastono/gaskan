@@ -1349,17 +1349,33 @@ export component SpeedPanel inherits VerticalLayout {
                 label: I18n.t("common.speed");
 
                 SegmentedControl {
-                    // A press assigns `current` inside the control, which
-                    // ends a plain binding: so it is set again from Rust's
-                    // word whenever the selection or an undo changes it.
-                    property <bool> truth: root.curved;
-                    changed truth => { self.current = self.truth ? 1 : 0; }
+                    // Standard, Curve, Velocity effects, as Kang named
+                    // them: Standard is the constant rate, Curve a
+                    // hand-shaped ramp, Velocity effects the preset
+                    // ramps. A press assigns `current` inside the
+                    // control, which ends a plain binding: so it is set
+                    // again from Rust's word whenever the selection or
+                    // an undo changes it.
+                    property <int> truth: !root.curved ? 0
+                        : root.preset >= 0 ? 2 : 1;
+                    changed truth => { self.current = self.truth; }
 
-                    options: [I18n.t("speedRamp.constant"), I18n.t("speedRamp.curve")];
-                    icons: [Glyph.speed-constant, Glyph.speed-curve];
-                    current: root.curved ? 1 : 0;
+                    options: [I18n.t("speedRamp.standard"),
+                        I18n.t("speedRamp.curve"),
+                        I18n.t("speedRamp.velocityEffects")];
+                    icons: [Glyph.speed-constant, Glyph.speed-curve,
+                        Glyph.speed-curve];
+                    current: !root.curved ? 0 : root.preset >= 0 ? 2 : 1;
                     changed(index) => {
-                        SpeedRamp.toggle-curve(index == 1);
+                        if (index == 0) {
+                            SpeedRamp.toggle-curve(false);
+                        } else if (index == 1) {
+                            SpeedRamp.toggle-curve(true);
+                        } else {
+                            SpeedRamp.toggle-curve(true);
+                            SpeedRamp.pick-preset(root.preset >= 0
+                                ? root.preset : 0);
+                        }
                         root.commit();
                     }
                 }
@@ -1440,7 +1456,10 @@ export component SpeedPanel inherits VerticalLayout {
             }
 
             if !root.curved: Param {
-                label: I18n.t("common.rate");
+                // The visible slider Kang asked to drag left and
+                // right; the number field beside it stays.
+                rail: true;
+                label: I18n.t("common.speed");
                 value <=> root.speed;
                 // The engine's full range. The track is linear, so the
                 // useful 0.25-4x band sits left of centre and the number
@@ -1453,6 +1472,28 @@ export component SpeedPanel inherits VerticalLayout {
                 fmt: ParamFormat.rate;
                 unit: "x";
                 changed(v) => { root.set(ClipField.speed, v); root.commit(); }
+            }
+
+            // How long the clip now runs; it follows the slider as
+            // the rate retimes the clip.
+            Row {
+                label: I18n.t("common.duration");
+                Text {
+                    text: "\{Math.round(root.selected.duration * 10) / 10}s";
+                    color: Theme.fg;
+                    font-family: Theme.font-technical;
+                    font-size: Theme.fs;
+                    vertical-alignment: center;
+                }
+            }
+
+            SwitchRow {
+                label: I18n.t("clipInspector.changePitchWithSpeed");
+                checked: !root.selected.preserve-pitch;
+                toggled(on) => {
+                    root.set(ClipField.preserve-pitch, on ? 0 : 1);
+                    root.commit();
+                }
             }
         }
     }

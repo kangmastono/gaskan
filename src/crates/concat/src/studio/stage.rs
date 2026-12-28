@@ -21,6 +21,49 @@ fn write_number(clip: &mut Item, property: KeyProperty, value: f64, at: Tick) {
     doc_view::write_at(doc_view::animated_mut(clip, property), value, at);
 }
 
+/// The animated stickers: effect layers whose package carries a
+/// place of its own (pos_x/pos_y/zoom_x/zoom_y, in percents), so
+/// they can be dragged and resized on the monitor like a picture.
+/// Other layers treat everything beneath them and have no box.
+pub(super) fn animated_sticker(clip: &Item) -> Option<(f64, f64, f64, f64)> {
+    const PACKAGES: [&str; 11] = [
+        "gaskan.beat-ring",
+        "gaskan.beat-bars",
+        "gaskan.wave-line",
+        "gaskan.waveform-thin",
+        "gaskan.neon-city-bars",
+        "gaskan.rainbow-bars",
+        "gaskan.ring-blue-green",
+        "gaskan.spiral-ring",
+        "gaskan.music-staff",
+        "gaskan.rainbow-flowers",
+        "gaskan.glow-runner",
+    ];
+    let effect = doc_view::chain(&clip.effects).into_iter().next()?;
+    if !PACKAGES.contains(&effect.package.as_str()) {
+        return None;
+    }
+    Some((
+        doc_view::param_or(effect, "pos_x", 50.0),
+        doc_view::param_or(effect, "pos_y", 50.0),
+        doc_view::param_or(effect, "zoom_x", 100.0),
+        doc_view::param_or(effect, "zoom_y", 100.0),
+    ))
+}
+
+/// Writes an animated sticker's place into its first effect.
+fn set_sticker_place(clip: &mut Item, pos_x: f64, pos_y: f64, zoom_x: f64, zoom_y: f64) {
+    for entry in clip.effects.iter_mut() {
+        if let Some(effect) = entry.known_mut() {
+            doc_view::set_param(effect, "pos_x", pos_x);
+            doc_view::set_param(effect, "pos_y", pos_y);
+            doc_view::set_param(effect, "zoom_x", zoom_x);
+            doc_view::set_param(effect, "zoom_y", zoom_y);
+            return;
+        }
+    }
+}
+
 impl Studio {
     // ── the stage ──
     //
@@ -33,6 +76,17 @@ impl Studio {
     /// Where `clip` lands in the output frame. The compositor's own rule —
     /// contain-fitted, then the transform — restated in fractions.
     pub fn footprint(&self, clip: &Item) -> Footprint {
+        // An animated sticker's box is its place: centre and size
+        // as fractions of the frame, unturned.
+        if let Some((pos_x, pos_y, zoom_x, zoom_y)) = animated_sticker(clip) {
+            return Footprint {
+                cx: pos_x / 100.0,
+                cy: pos_y / 100.0,
+                w: (zoom_x / 100.0).max(0.01),
+                h: (zoom_y / 100.0).max(0.01),
+                rotation: 0.0,
+            };
+        }
         let (width, height) = self.output_size();
         let (width, height) = (f64::from(width.max(1)), f64::from(height.max(1)));
         let kind = self.kind(clip);
@@ -155,7 +209,7 @@ impl Studio {
         doc_view::items(doc)
             .into_iter()
             .filter(|(_, clip)| {
-                self.kind(clip).is_visual()
+                (self.kind(clip).is_visual() || animated_sticker(clip).is_some())
                     && doc_view::lane(doc, clip.lane).is_some_and(|lane| lane.visible)
                     && clip.start <= playhead
                     && playhead < doc_view::end(clip)
@@ -179,7 +233,9 @@ impl Studio {
                     w: footprint.w as f32,
                     h: footprint.h as f32,
                     rotation: footprint.rotation as f32,
-                    scale: clip.picture.scale.value as f32,
+                    scale: animated_sticker(clip)
+                        .map_or(clip.picture.scale.value, |(_, _, zoom_x, _)| zoom_x / 100.0)
+                        as f32,
                     mask: -1,
                     ..Default::default()
                 };
@@ -299,10 +355,17 @@ impl Studio {
                 // A keyed clip is dragged from where its ride has it at
                 // the playhead, not from a constant nothing shows.
                 let at = at_playhead(clip, playhead);
-                StageOrigin {
-                    clip: shown,
-                    offset_x: shown_at(clip, KeyProperty::OffsetX, at),
-                    offset_y: shown_at(clip, KeyProperty::OffsetY, at),
+                match animated_sticker(clip) {
+                    Some((pos_x, pos_y, _, _)) => StageOrigin {
+                        clip: shown,
+                        offset_x: pos_x / 100.0 - 0.5,
+                        offset_y: pos_y / 100.0 - 0.5,
+                    },
+                    None => StageOrigin {
+                        clip: shown,
+                        offset_x: shown_at(clip, KeyProperty::OffsetX, at),
+                        offset_y: shown_at(clip, KeyProperty::OffsetY, at),
+                    },
                 }
             })
             .collect();
@@ -392,7 +455,8 @@ impl Studio {
         let rotation = clip.picture.rotation.value;
         self.flush_commit();
         self.begin_echo();
-        self.gesture = if grip == 4 {
+        let sticker = animated_sticker(&clip);
+        self.gesture = if grip == 4 && sticker.is_none() {
             Gesture::StageRotate {
                 clip: id.to_owned(),
                 rotation: shown_at(&clip, KeyProperty::Rotation, at),
@@ -435,6 +499,14 @@ impl Studio {
                 clip: id.to_owned(),
                 across,
                 stretch: match (figure, across) {
+                    _ if sticker.is_some() => {
+                        let (_, _, zoom_x, zoom_y) = sticker.unwrap();
+                        if across {
+                            zoom_x / 100.0
+                        } else {
+                            zoom_y / 100.0
+                        }
+                    }
                     (Some((w, _)), true) => w,
                     (Some((_, h)), false) => h,
                     // A keyed pull is dragged from where its ride has it.
@@ -448,7 +520,10 @@ impl Studio {
         } else {
             Gesture::StageScale {
                 clip: id.to_owned(),
-                scale: shown_at(&clip, KeyProperty::Scale, at),
+                scale: sticker.map_or_else(
+                    || shown_at(&clip, KeyProperty::Scale, at),
+                    |(_, _, zoom_x, zoom_y)| (zoom_x + zoom_y) / 200.0,
+                ),
                 centre,
                 from: dx.hypot(dy).max(1.0),
                 half,
@@ -547,9 +622,19 @@ impl Studio {
                         (origin.offset_y + dy).clamp(-1.0, 1.0),
                     );
                     self.echo_edit(&origin.clip, |clip| {
-                        let at = at_playhead(clip, playhead);
-                        write_number(clip, KeyProperty::OffsetX, x, at);
-                        write_number(clip, KeyProperty::OffsetY, y, at);
+                        if let Some((_, _, zoom_x, zoom_y)) = animated_sticker(clip) {
+                            set_sticker_place(
+                                clip,
+                                (0.5 + x) * 100.0,
+                                (0.5 + y) * 100.0,
+                                zoom_x,
+                                zoom_y,
+                            );
+                        } else {
+                            let at = at_playhead(clip, playhead);
+                            write_number(clip, KeyProperty::OffsetX, x, at);
+                            write_number(clip, KeyProperty::OffsetY, y, at);
+                        }
                     });
                 }
             }
@@ -620,8 +705,13 @@ impl Studio {
                     }
                 }
                 self.echo_edit(clip, |clip| {
-                    let at = at_playhead(clip, playhead);
-                    write_number(clip, KeyProperty::Scale, next.clamp(0.05, 8.0), at);
+                    if let Some((pos_x, pos_y, _, _)) = animated_sticker(clip) {
+                        let zoom = next.clamp(0.05, 4.0) * 100.0;
+                        set_sticker_place(clip, pos_x, pos_y, zoom, zoom);
+                    } else {
+                        let at = at_playhead(clip, playhead);
+                        write_number(clip, KeyProperty::Scale, next.clamp(0.05, 8.0), at);
+                    }
                 });
             }
             Gesture::StageStretch {
@@ -647,7 +737,16 @@ impl Studio {
                 let across = *across;
                 self.echo_edit(clip, |clip| {
                     let at = at_playhead(clip, playhead);
-                    if let Some(shape) = doc_view::shape_mut(clip)
+                    if let Some((pos_x, pos_y, zoom_x, zoom_y)) = animated_sticker(clip) {
+                        // A side grip pulls the sticker longer or
+                        // wider on that axis alone.
+                        let zoom = next.clamp(0.05, 4.0) * 100.0;
+                        if across {
+                            set_sticker_place(clip, pos_x, pos_y, zoom, zoom_y);
+                        } else {
+                            set_sticker_place(clip, pos_x, pos_y, zoom_x, zoom);
+                        }
+                    } else if let Some(shape) = doc_view::shape_mut(clip)
                         && (across || !doc_view::is_line(&shape.kind))
                     {
                         if across {
@@ -885,6 +984,17 @@ impl Studio {
                     item,
                     patch: ItemPatch {
                         shape: Some(shape.clone()),
+                        ..Default::default()
+                    },
+                });
+            }
+            // An animated sticker's place, from its drag or grips:
+            // the whole picture chain, as the patch carries it.
+            if doc_view::chain_owned(&after.effects) != doc_view::chain_owned(&before.effects) {
+                commands.push(Command::UpdateClip {
+                    item,
+                    patch: ItemPatch {
+                        effects: Some(doc_view::chain_owned(&after.effects)),
                         ..Default::default()
                     },
                 });

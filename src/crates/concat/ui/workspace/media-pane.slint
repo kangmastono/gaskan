@@ -311,6 +311,11 @@ component ImportButton inherits Rectangle {
     in property <string> label: I18n.t("mediaPane.import");
     in property <string> busy-label: I18n.t("mediaPane.importing");
     in property <Glyph> glyph: Glyph.import;
+    /// A green circled + before the words, as Kang marked Import.
+    in property <bool> green-plus;
+    /// A red dot before the words, for Record; filled while recording.
+    in property <bool> record-dot;
+    in property <bool> recording;
 
     callback clicked();
 
@@ -359,7 +364,35 @@ component ImportButton inherits Rectangle {
         padding-right: 18px;
         spacing: 8px;
 
-        VerticalLayout {
+        if root.green-plus: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                background: #22c55e;
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: "+";
+                    color: #ffffff;
+                    font-size: 13px;
+                    font-weight: 800;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if root.record-dot: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 11px;
+                height: 11px;
+                border-radius: root.recording ? 2px : 5.5px;
+                background: #e01e2b;
+            }
+        }
+        if !root.green-plus && !root.record-dot: VerticalLayout {
             alignment: center;
             Icon {
                 glyph: root.glyph;
@@ -1905,6 +1938,12 @@ export component SubscribeGrid inherits Rectangle {
     callback placed(id: string);
 
     property <[TemplatePresetData]> presets: [
+        { id: "subscribe-red-white", label: "Subscribe", sample: "SUBSCRIBE",
+            from: #ff2e2e, to: #c1121f },
+        { id: "like-cyan", label: "Like", sample: "Like",
+            from: #00c2ff, to: #155eef },
+        { id: "follow-cyan", label: "Follow", sample: "Follow",
+            from: #00c2ff, to: #155eef },
         { id: "subscribe-red", label: "Subscribe Red", sample: "SUBSCRIBE",
             from: #ff7a6b, to: #c1121f },
         { id: "subscribe-pink", label: "Subscribe Pink", sample: "SUBSCRIBE",
@@ -2087,6 +2126,9 @@ export component MediaPane inherits Rectangle {
     callback captions-export-srt();
 
     callback import-media();
+    /// Record the whole screen, or stop the recording running.
+    callback record-screen();
+    in property <bool> screen-recording;
     callback filter-changed(filter: MediaFilter);
     /// The sort dropdown beside the import button picked a new order.
     callback sort-changed(index: int);
@@ -3042,8 +3084,20 @@ export component MediaPane inherits Rectangle {
                         // rows that failed to line up.
                         height: Theme.h;
                         horizontal-stretch: 0;
+                        green-plus: true;
                         busy: root.importing;
                         clicked => { root.import-media(); }
+                    }
+                    ImportButton {
+                        height: Theme.h;
+                        horizontal-stretch: 0;
+                        record-dot: true;
+                        recording: root.screen-recording;
+                        label: root.screen-recording
+                            ? I18n.t("mediaPane.stopRecording")
+                            : I18n.t("mediaPane.record");
+                        busy-label: I18n.t("mediaPane.record");
+                        clicked => { root.record-screen(); }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     // Sort, and sort only: narrowing the bin by kind is the

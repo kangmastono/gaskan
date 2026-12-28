@@ -520,7 +520,7 @@ label = "Jumlah Titik Tahan"
 group = "Jangkar"
 type = "int"
 min = 0
-max = 2
+max = 12
 step = 1
 default = 0
 
@@ -557,6 +557,206 @@ default = 50
 [[param]]
 key = "hold1_y"
 label = "Titik Tahan 2 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold2_x"
+label = "Titik Tahan 3 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold2_y"
+label = "Titik Tahan 3 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold3_x"
+label = "Titik Tahan 4 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold3_y"
+label = "Titik Tahan 4 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold4_x"
+label = "Titik Tahan 5 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold4_y"
+label = "Titik Tahan 5 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold5_x"
+label = "Titik Tahan 6 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold5_y"
+label = "Titik Tahan 6 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold6_x"
+label = "Titik Tahan 7 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold6_y"
+label = "Titik Tahan 7 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold7_x"
+label = "Titik Tahan 8 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold7_y"
+label = "Titik Tahan 8 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold8_x"
+label = "Titik Tahan 9 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold8_y"
+label = "Titik Tahan 9 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold9_x"
+label = "Titik Tahan 10 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold9_y"
+label = "Titik Tahan 10 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold10_x"
+label = "Titik Tahan 11 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold10_y"
+label = "Titik Tahan 11 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold11_x"
+label = "Titik Tahan 12 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold11_y"
+label = "Titik Tahan 12 Y"
 group = "Jangkar"
 unit = "%"
 min = 0

@@ -625,6 +625,9 @@ export component TimelinePane inherits Rectangle {
             // to, so the thumb cannot vanish from under a drag.
             // https://github.com/jub0t/Concat/issues/237
             ThinHScrollbar {
+                // Light yellow, as Kang marked it.
+                thumb-color: #f2d06b;
+                thumb-hover-color: #ffe08a;
                 x: lanes.x;
                 y: parent.height - self.height;
                 width: lanes.width;

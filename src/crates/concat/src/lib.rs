@@ -1048,6 +1048,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         state.speech_from_dock();
         state.remember_layout_soon();
     }));
+    // The title bar's Reset: panels back to the default arrangement,
+    // remembered like any other layout change. The project is not
+    // touched, and undo/redo beside it are the editor's own.
+    editor.on_dock_reset(on_window!(|state| {
+        if !state.compact {
+            state.dock = dock::default_dock();
+            state.speech_from_dock();
+            state.remember_layout_soon();
+        }
+    }));
     // Not in the compact dock: there the two seats are the monitor and
     // the timeline, and a third would squeeze both.
     editor.on_key_mark_opened(on_dock!(|state| {
@@ -1145,6 +1155,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             );
         });
     });
+    editor.on_record_screen(on_window!(|state| {
+        state.toggle_screen_recording();
+    }));
     // Font files, the way media files come in: the system's picker, and
     // the answer later, on the window's thread.
     editor.on_text_style_default(on_window!(|state| {
@@ -2424,6 +2437,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_export_name_edited(on_window!(|state, name: SharedString| {
         state.handle(Msg::Export(ExportMsg::NameEdited(name.to_string())));
+    }));
+    app.on_export_resolution_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Export(ExportMsg::ResolutionChanged(index)));
     }));
     app.on_export_rate_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Export(ExportMsg::RateChanged(index)));

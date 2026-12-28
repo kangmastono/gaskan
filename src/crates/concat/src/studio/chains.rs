@@ -268,11 +268,12 @@ impl Studio {
     // ── the Speed tab's curve ──
 
     /// The clip the Speed tab's curve belongs to: the one selected, when it
-    /// is a video or a sound clip. With several selected, or a still, a
-    /// title or a shape, the curve's controls change nothing.
+    /// is a video, a still or a sound clip (Kang asked for Audio and
+    /// Speed behind Video for a picture too). With several selected, or
+    /// a title or a shape, the curve's controls change nothing.
     pub(super) fn speed_clip(&self) -> Option<String> {
         let id = self.sole_selection()?;
-        matches!(self.kind_by(&id), Kind::Video | Kind::Audio).then_some(id)
+        matches!(self.kind_by(&id), Kind::Video | Kind::Image | Kind::Audio).then_some(id)
     }
 
     /// The speed graph's points on the clip under `id`, echo or document,
