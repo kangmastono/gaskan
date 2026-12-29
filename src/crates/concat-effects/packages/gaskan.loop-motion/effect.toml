@@ -15,10 +15,10 @@ description = "Gerakan berulang di dalam area mask: daun, air, api, asap, hujan,
 key = "motion"
 label = "Gerakan"
 type = "enum"
-values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-labels = ["Daun", "Ayun Tertiup Angin", "Air", "Api", "Asap", "Awan", "Air Terjun", "Hujan", "Salju", "Kabut", "Denyut", "Mata Berkedip", "Rambut Tertiup Angin", "Baju Tertiup Angin", "Cahaya", "Lampu Kedip", "Lampu Bintang"]
+values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+labels = ["Daun", "Ayun Tertiup Angin", "Air", "Api", "Asap", "Awan", "Air Terjun", "Hujan", "Salju", "Kabut", "Denyut", "Mata Berkedip", "Rambut Tertiup Angin", "Baju Tertiup Angin", "Cahaya", "Lampu Kedip", "Lampu Bintang", "Diam"]
 min = 0
-max = 16
+max = 17
 step = 1
 default = 0
 
@@ -1290,7 +1290,7 @@ label = "Jumlah Lampu"
 group = "Lampu"
 type = "int"
 min = 0
-max = 6
+max = 24
 step = 1
 default = 0
 
@@ -1407,6 +1407,366 @@ default = 50
 [[param]]
 key = "lamp5_y"
 label = "Lampu 6 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp6_x"
+label = "Lampu 7 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp6_y"
+label = "Lampu 7 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp7_x"
+label = "Lampu 8 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp7_y"
+label = "Lampu 8 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp8_x"
+label = "Lampu 9 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp8_y"
+label = "Lampu 9 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp9_x"
+label = "Lampu 10 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp9_y"
+label = "Lampu 10 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp10_x"
+label = "Lampu 11 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp10_y"
+label = "Lampu 11 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp11_x"
+label = "Lampu 12 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp11_y"
+label = "Lampu 12 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp12_x"
+label = "Lampu 13 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp12_y"
+label = "Lampu 13 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp13_x"
+label = "Lampu 14 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp13_y"
+label = "Lampu 14 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp14_x"
+label = "Lampu 15 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp14_y"
+label = "Lampu 15 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp15_x"
+label = "Lampu 16 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp15_y"
+label = "Lampu 16 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp16_x"
+label = "Lampu 17 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp16_y"
+label = "Lampu 17 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp17_x"
+label = "Lampu 18 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp17_y"
+label = "Lampu 18 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp18_x"
+label = "Lampu 19 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp18_y"
+label = "Lampu 19 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp19_x"
+label = "Lampu 20 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp19_y"
+label = "Lampu 20 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp20_x"
+label = "Lampu 21 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp20_y"
+label = "Lampu 21 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp21_x"
+label = "Lampu 22 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp21_y"
+label = "Lampu 22 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp22_x"
+label = "Lampu 23 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp22_y"
+label = "Lampu 23 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp23_x"
+label = "Lampu 24 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp23_y"
+label = "Lampu 24 Y"
 group = "Lampu"
 unit = "%"
 min = 0

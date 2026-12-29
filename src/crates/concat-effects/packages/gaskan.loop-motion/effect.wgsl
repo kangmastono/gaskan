@@ -61,6 +61,24 @@ struct Params {
     lamp3_x: f32, lamp3_y: f32,
     lamp4_x: f32, lamp4_y: f32,
     lamp5_x: f32, lamp5_y: f32,
+    lamp6_x: f32, lamp6_y: f32,
+    lamp7_x: f32, lamp7_y: f32,
+    lamp8_x: f32, lamp8_y: f32,
+    lamp9_x: f32, lamp9_y: f32,
+    lamp10_x: f32, lamp10_y: f32,
+    lamp11_x: f32, lamp11_y: f32,
+    lamp12_x: f32, lamp12_y: f32,
+    lamp13_x: f32, lamp13_y: f32,
+    lamp14_x: f32, lamp14_y: f32,
+    lamp15_x: f32, lamp15_y: f32,
+    lamp16_x: f32, lamp16_y: f32,
+    lamp17_x: f32, lamp17_y: f32,
+    lamp18_x: f32, lamp18_y: f32,
+    lamp19_x: f32, lamp19_y: f32,
+    lamp20_x: f32, lamp20_y: f32,
+    lamp21_x: f32, lamp21_y: f32,
+    lamp22_x: f32, lamp22_y: f32,
+    lamp23_x: f32, lamp23_y: f32,
     hold_count: f32,
     hold0_x: f32, hold0_y: f32,
     hold1_x: f32, hold1_y: f32,
@@ -143,7 +161,25 @@ fn g_lamp(i: i32) -> vec2<f32> {
     if (i == 2) { return vec2<f32>(params.lamp2_x, params.lamp2_y) / 100.0; }
     if (i == 3) { return vec2<f32>(params.lamp3_x, params.lamp3_y) / 100.0; }
     if (i == 4) { return vec2<f32>(params.lamp4_x, params.lamp4_y) / 100.0; }
-    return vec2<f32>(params.lamp5_x, params.lamp5_y) / 100.0;
+    if (i == 5) { return vec2<f32>(params.lamp5_x, params.lamp5_y) / 100.0; }
+    if (i == 6) { return vec2<f32>(params.lamp6_x, params.lamp6_y) / 100.0; }
+    if (i == 7) { return vec2<f32>(params.lamp7_x, params.lamp7_y) / 100.0; }
+    if (i == 8) { return vec2<f32>(params.lamp8_x, params.lamp8_y) / 100.0; }
+    if (i == 9) { return vec2<f32>(params.lamp9_x, params.lamp9_y) / 100.0; }
+    if (i == 10) { return vec2<f32>(params.lamp10_x, params.lamp10_y) / 100.0; }
+    if (i == 11) { return vec2<f32>(params.lamp11_x, params.lamp11_y) / 100.0; }
+    if (i == 12) { return vec2<f32>(params.lamp12_x, params.lamp12_y) / 100.0; }
+    if (i == 13) { return vec2<f32>(params.lamp13_x, params.lamp13_y) / 100.0; }
+    if (i == 14) { return vec2<f32>(params.lamp14_x, params.lamp14_y) / 100.0; }
+    if (i == 15) { return vec2<f32>(params.lamp15_x, params.lamp15_y) / 100.0; }
+    if (i == 16) { return vec2<f32>(params.lamp16_x, params.lamp16_y) / 100.0; }
+    if (i == 17) { return vec2<f32>(params.lamp17_x, params.lamp17_y) / 100.0; }
+    if (i == 18) { return vec2<f32>(params.lamp18_x, params.lamp18_y) / 100.0; }
+    if (i == 19) { return vec2<f32>(params.lamp19_x, params.lamp19_y) / 100.0; }
+    if (i == 20) { return vec2<f32>(params.lamp20_x, params.lamp20_y) / 100.0; }
+    if (i == 21) { return vec2<f32>(params.lamp21_x, params.lamp21_y) / 100.0; }
+    if (i == 22) { return vec2<f32>(params.lamp22_x, params.lamp22_y) / 100.0; }
+    return vec2<f32>(params.lamp23_x, params.lamp23_y) / 100.0;
 }
 
 /// Garis hujan: kisi kolom sepanjang arah jatuh `dirv`, tiap kolom
@@ -290,7 +326,9 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     if (centre_n > 0.0) { centre = centre_sum / centre_n; }
 
     // ── Waktu & arah ──────────────────────────────────────────────
-    let motion = i32(round(clamp(params.motion, 0.0, 16.0)));
+    var motion = i32(round(clamp(params.motion, 0.0, 17.0)));
+    // Diam (17): gambar tidak bergerak; titik lampu, bila ada, berkedip.
+    if (motion == 17 && params.lamp_count > 0.0) { motion = 15; }
     let str = clamp(params.strength, 0.0, 100.0) / 100.0;
     let cyc = max(round(clamp(params.cycles, 1.0, 12.0)), 1.0);
     let sp = clamp(params.speed, 0.0, 300.0) / 100.0;
@@ -428,10 +466,10 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     } else if (motion == 15 || motion == 16) {
         // Lampu kedip / lampu bintang di titik lampu. Tanpa lampu
         // yang diatur, satu lampu di tengah mask.
-        let count = i32(round(clamp(params.lamp_count, 0.0, 6.0)));
+        let count = i32(round(clamp(params.lamp_count, 0.0, 24.0)));
         let total = max(count, 1);
         var light = vec3<f32>(0.0);
-        for (var i: i32 = 0; i < 6; i++) {
+        for (var i: i32 = 0; i < 24; i++) {
             if (i < total) {
                 var pos = centre;
                 if (count > 0) { pos = g_lamp(i); }

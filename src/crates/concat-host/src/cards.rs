@@ -48,7 +48,7 @@ pub const STILL: &[u8] = include_bytes!("../assets/card-still.jpg");
 
 /// Bumped whenever the way a card is drawn changes - the still, the moment,
 /// the title, the size, the encoding - so every kept card is drawn again.
-const EDITION: u64 = 2;
+const EDITION: u64 = 3;
 
 /// The instant a card shows, in seconds into its clip: late enough that a
 /// reveal is under way and a pulse is lit, early enough that a one-shot

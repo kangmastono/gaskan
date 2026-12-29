@@ -32,6 +32,8 @@ export struct LoopData {
     overlay-kind: int,
     overlay-intensity: float,
     overlay-speed: float,
+    object: int,
+    object-count: int,
 }
 
 component LoopChip inherits Rectangle {
@@ -173,7 +175,7 @@ export component LoopPage inherits VerticalLayout {
         I18n.t("loop.motionPulse"), I18n.t("loop.motionBlink"),
         I18n.t("loop.motionHair"), I18n.t("loop.motionClothes"),
         I18n.t("loop.motionLight"), I18n.t("loop.motionLampBlink"),
-        I18n.t("loop.motionLampStar"),
+        I18n.t("loop.motionLampStar"), I18n.t("loop.motionStill"),
     ];
 
     if !root.data.has-clip: Text {
@@ -186,6 +188,31 @@ export component LoopPage inherits VerticalLayout {
     // ── Panel Mask Objek ──
     mask-section := LoopSection {
         title: I18n.t("loop.maskPanel");
+
+        // Each object has its own mask, motion and sliders.
+        GridLayout {
+            spacing: 4px;
+            for index in root.data.object-count: LoopChip {
+                row: Math.floor(index / 3);
+                col: Math.mod(index, 3);
+                label: I18n.t("loop.object") + " " + (index + 1);
+                current: root.data.object == index;
+                clicked => { root.action("object-" + index); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            if root.data.object-count < 6: LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.addObject");
+                clicked => { root.action("object-add"); }
+            }
+            if root.data.object-count > 1: LoopButton {
+                horizontal-stretch: 1;
+                label: I18n.t("loop.removeObject");
+                clicked => { root.action("object-remove"); }
+            }
+        }
 
         GridLayout {
             spacing: 4px;

@@ -502,6 +502,8 @@ impl Studio {
                 overlay_kind: state.overlay_kind,
                 overlay_intensity: state.overlay_intensity as f32,
                 overlay_speed: state.overlay_speed as f32,
+                object: state.object as i32,
+                object_count: state.objects.len() as i32,
             });
             editor.set_loop_mask_path(self.loop_mask_path().into());
             editor.set_loop_points_path(self.loop_points_path().into());

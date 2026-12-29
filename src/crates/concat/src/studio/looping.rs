@@ -25,7 +25,9 @@ pub const OVERLAY_ID: &str = "gaskan.overlay";
 /// How many mask shapes the package's parameters hold.
 const MAX_SHAPES: usize = 24;
 /// How many lamp points the package's parameters hold.
-const MAX_LAMPS: usize = 6;
+const MAX_LAMPS: usize = 24;
+/// How many objects one clip can move, each its own loop effect.
+const MAX_OBJECTS: usize = 6;
 /// How many hold points the package's parameters hold: every click
 /// of the Jangkar tool adds one, up to this many.
 const MAX_HOLDS: usize = 12;
@@ -75,6 +77,38 @@ impl Default for LoopSettings {
     }
 }
 
+/// One object of the clip: its own mask, motion and history.
+#[derive(Clone, Debug)]
+pub struct LoopObject {
+    pub geometry: LoopGeometry,
+    pub settings: LoopSettings,
+    undo: Vec<LoopGeometry>,
+    redo: Vec<LoopGeometry>,
+}
+
+impl Default for LoopObject {
+    fn default() -> Self {
+        Self::new(
+            LoopGeometry {
+                anchor: (50.0, 100.0),
+                ..LoopGeometry::default()
+            },
+            LoopSettings::default(),
+        )
+    }
+}
+
+impl LoopObject {
+    fn new(geometry: LoopGeometry, settings: LoopSettings) -> Self {
+        Self {
+            geometry,
+            settings,
+            undo: Vec::new(),
+            redo: Vec::new(),
+        }
+    }
+}
+
 /// A pointer gesture in flight on the preview.
 #[derive(Clone, Debug)]
 enum LoopDrag {
@@ -111,8 +145,13 @@ pub struct LoopState {
     pub fit_token: i32,
     /// The clip the working copy belongs to.
     clip: Option<String>,
-    /// The last applied geometry and settings, for Batalkan.
-    applied: Option<(LoopGeometry, LoopSettings)>,
+    /// Every object's last applied geometry and settings, for
+    /// Batalkan; empty when nothing was applied.
+    applied: Vec<(LoopGeometry, LoopSettings)>,
+    /// All the objects. The one being edited lives in the fields
+    /// above, and its slot here is brought up to date on write.
+    pub objects: Vec<LoopObject>,
+    pub object: usize,
     undo: Vec<LoopGeometry>,
     redo: Vec<LoopGeometry>,
     drag: Option<LoopDrag>,
@@ -145,7 +184,9 @@ impl Default for LoopState {
             previewing: false,
             fit_token: 0,
             clip: None,
-            applied: None,
+            applied: Vec::new(),
+            objects: vec![LoopObject::default()],
+            object: 0,
             undo: Vec::new(),
             redo: Vec::new(),
             drag: None,
@@ -197,32 +238,65 @@ impl Studio {
             return;
         }
         self.loop_state.clip = clip.clone();
-        self.loop_state.undo.clear();
-        self.loop_state.redo.clear();
-        let found = clip
+        let found: Vec<(LoopGeometry, LoopSettings)> = clip
             .as_deref()
             .and_then(|id| self.clip(id))
-            .and_then(|item| {
+            .map(|item| {
                 doc_view::chain_owned(&item.effects)
                     .into_iter()
-                    .find(|effect| effect.package == LOOP_ID)
-            });
-        match found {
-            Some(effect) => {
-                let (geometry, settings) = read_loop(&effect);
-                self.loop_state.geometry = geometry.clone();
-                self.loop_state.settings = settings;
-                self.loop_state.applied = Some((geometry, settings));
-            }
-            None => {
-                self.loop_state.geometry = LoopGeometry {
-                    anchor: (50.0, 100.0),
-                    ..LoopGeometry::default()
-                };
-                self.loop_state.settings = LoopSettings::default();
-                self.loop_state.applied = None;
-            }
+                    .filter(|effect| effect.package == LOOP_ID)
+                    .take(MAX_OBJECTS)
+                    .map(|effect| read_loop(&effect))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let many = found.len() > 1;
+        let state = &mut self.loop_state;
+        state.objects = found
+            .into_iter()
+            .map(|(geometry, mut settings)| {
+                // An object waiting for its mask was written still.
+                if many && geometry.shapes.is_empty() && settings.strength == 0.0 {
+                    settings.strength = LoopSettings::default().strength;
+                }
+                LoopObject::new(geometry, settings)
+            })
+            .collect();
+        state.applied = state
+            .objects
+            .iter()
+            .map(|object| (object.geometry.clone(), object.settings))
+            .collect();
+        if state.objects.is_empty() {
+            state.objects.push(LoopObject::default());
         }
+        state.object = 0;
+        self.loop_show_object(0);
+    }
+
+    /// Brings the edited object's slot up to date.
+    fn loop_park(&mut self) {
+        let state = &mut self.loop_state;
+        if let Some(slot) = state.objects.get_mut(state.object) {
+            slot.geometry = state.geometry.clone();
+            slot.settings = state.settings;
+            slot.undo = state.undo.clone();
+            slot.redo = state.redo.clone();
+        }
+    }
+
+    /// Takes one object into the edited fields.
+    fn loop_show_object(&mut self, index: usize) {
+        let state = &mut self.loop_state;
+        let Some(object) = state.objects.get(index).cloned() else {
+            return;
+        };
+        state.object = index;
+        state.geometry = object.geometry;
+        state.settings = object.settings;
+        state.undo = object.undo;
+        state.redo = object.redo;
+        state.drag = None;
     }
 
     /// Whether the page has a clip to work on, for the panel's note.
@@ -238,7 +312,7 @@ impl Studio {
 
     pub fn loop_motion(&mut self, motion: i32) {
         self.loop_load();
-        self.loop_state.settings.motion = motion.clamp(0, 16);
+        self.loop_state.settings.motion = motion.clamp(0, 17);
         self.loop_write();
     }
 
@@ -450,7 +524,7 @@ impl Studio {
             7 => {
                 self.loop_push_undo();
                 let lamps = &mut self.loop_state.geometry.lamps;
-                if let Some(at) = lamps.iter().position(|lamp| dist(*lamp, point) < 4.0) {
+                if let Some(at) = lamps.iter().position(|lamp| dist(*lamp, point) < 1.5) {
                     lamps.remove(at);
                 } else if lamps.len() < MAX_LAMPS {
                     lamps.push(point);
@@ -667,6 +741,36 @@ impl Studio {
     /// The page's buttons, by name.
     pub fn loop_action(&mut self, action: &str) {
         match action {
+            "object-add" => {
+                self.loop_load();
+                if self.loop_clip().is_none() || self.loop_state.objects.len() >= MAX_OBJECTS {
+                    return;
+                }
+                self.loop_park();
+                self.loop_state.objects.push(LoopObject::default());
+                self.loop_show_object(self.loop_state.objects.len() - 1);
+                self.loop_state.previewing = false;
+                self.loop_write();
+            }
+            "object-remove" => {
+                if self.loop_state.objects.len() > 1 {
+                    let index = self.loop_state.object;
+                    self.loop_state.objects.remove(index);
+                    self.loop_show_object(index.min(self.loop_state.objects.len() - 1));
+                    self.loop_state.previewing = false;
+                    self.loop_write();
+                }
+            }
+            name if name.starts_with("object-") => {
+                if let Ok(index) = name["object-".len()..].parse::<usize>()
+                    && index < self.loop_state.objects.len()
+                    && index != self.loop_state.object
+                {
+                    self.loop_park();
+                    self.loop_show_object(index);
+                    self.loop_state.previewing = false;
+                }
+            }
             "undo" => {
                 if let Some(geometry) = self.loop_state.undo.pop() {
                     let current = std::mem::replace(&mut self.loop_state.geometry, geometry);
@@ -710,31 +814,33 @@ impl Studio {
                 self.flush_commit();
                 self.clip_commit();
                 self.flush_commit();
-                self.loop_state.applied =
-                    Some((self.loop_state.geometry.clone(), self.loop_state.settings));
+                self.loop_park();
+                self.loop_state.applied = self
+                    .loop_state
+                    .objects
+                    .iter()
+                    .map(|object| (object.geometry.clone(), object.settings))
+                    .collect();
                 self.loop_state.previewing = false;
                 self.notify(&t("loop.applied"), false);
             }
             "cancel" => {
-                // Batalkan: back to the last applied loop.
-                match self.loop_state.applied.clone() {
-                    Some((geometry, settings)) => {
-                        self.loop_state.geometry = geometry;
-                        self.loop_state.settings = settings;
-                    }
-                    None => {
-                        self.loop_state.geometry = LoopGeometry {
-                            anchor: (50.0, 100.0),
-                            ..LoopGeometry::default()
-                        };
-                        self.loop_state.settings = LoopSettings::default();
-                    }
+                // Batalkan: every object back to what was last applied.
+                let applied = self.loop_state.applied.clone();
+                let index = self.loop_state.object;
+                self.loop_state.objects = applied
+                    .iter()
+                    .map(|(geometry, settings)| LoopObject::new(geometry.clone(), *settings))
+                    .collect();
+                if applied.is_empty() {
+                    self.loop_state.objects.push(LoopObject::default());
                 }
+                self.loop_show_object(index.min(self.loop_state.objects.len() - 1));
                 self.loop_state.previewing = false;
-                if self.loop_state.applied.is_some() {
-                    self.loop_write();
-                } else {
+                if applied.is_empty() {
                     self.loop_discard();
+                } else {
+                    self.loop_write();
                 }
             }
             "visual-camera" => {}
@@ -752,37 +858,59 @@ impl Studio {
         self.loop_state.overlay_kind = kind.clamp(0, 2);
     }
 
-    /// Writes the working copy onto the echo: the loop effect in the
-    /// selected clip's chain, created there when the clip has none.
+    /// Writes every object onto the echo: one loop effect each in the
+    /// selected clip's chain, in object order.
     fn loop_write(&mut self) {
         let Some(id) = self.loop_clip() else {
             return;
         };
         self.loop_state.clip = Some(id.clone());
-        let geometry = self.loop_state.geometry.clone();
-        let settings = self.loop_state.settings;
+        self.loop_park();
+        let mut objects: Vec<(LoopGeometry, LoopSettings)> = self
+            .loop_state
+            .objects
+            .iter()
+            .map(|object| (object.geometry.clone(), object.settings))
+            .collect();
+        // With several objects, one with no mask would move the whole
+        // picture, the other objects too: it stays still until painted.
+        if objects.len() > 1 {
+            for (geometry, settings) in &mut objects {
+                if geometry.shapes.is_empty() {
+                    settings.strength = 0.0;
+                }
+            }
+        }
         self.commit_targets = vec![id.clone()];
         self.begin_echo();
         self.echo_edit(&id, |clip| {
-            let mut chain: Vec<&mut Effect> = clip
-                .effects
-                .iter_mut()
-                .filter_map(concat_doc::model::Entry::known_mut)
-                .collect();
-            if !chain.iter().any(|effect| effect.package == LOOP_ID) {
-                // The chain is entries; a new effect goes in as one.
+            let is_loop = |entry: &_| {
+                concat_doc::model::Entry::known(entry)
+                    .is_some_and(|e: &Effect| e.package == LOOP_ID)
+            };
+            let held = clip.effects.iter().filter(|entry| is_loop(entry)).count();
+            for _ in held..objects.len() {
                 clip.effects
                     .push(concat_doc::model::Entry::Known(doc_view::new_effect(
                         LOOP_ID,
                     )));
-                chain = clip
-                    .effects
-                    .iter_mut()
-                    .filter_map(concat_doc::model::Entry::known_mut)
-                    .collect();
             }
-            if let Some(effect) = chain.iter_mut().find(|effect| effect.package == LOOP_ID) {
-                write_loop(effect, &geometry, &settings);
+            let mut seen = 0;
+            clip.effects.retain(|entry| {
+                if is_loop(entry) {
+                    seen += 1;
+                    seen <= objects.len()
+                } else {
+                    true
+                }
+            });
+            let chain = clip
+                .effects
+                .iter_mut()
+                .filter_map(concat_doc::model::Entry::known_mut)
+                .filter(|effect| effect.package == LOOP_ID);
+            for (effect, (geometry, settings)) in chain.zip(&objects) {
+                write_loop(effect, geometry, settings);
             }
         });
         self.request_preview();
