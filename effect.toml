@@ -1,0 +1,2031 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.loop-motion"
+name = "Gerakan Loop"
+kind = "effect"
+category = "Loop"
+order = 1
+description = "Gerakan berulang di dalam area mask: daun, air, api, asap, hujan, salju, lampu, dan lainnya. Tanpa mask, seluruh layar bergerak. Arah 0 adalah arah bawaan tiap gerakan."
+
+[[param]]
+key = "motion"
+label = "Gerakan"
+type = "enum"
+values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+labels = ["Daun", "Ayun Tertiup Angin", "Air", "Api", "Asap", "Awan", "Air Terjun", "Hujan", "Salju", "Kabut", "Denyut", "Mata Berkedip", "Rambut Tertiup Angin", "Baju Tertiup Angin", "Cahaya", "Lampu Kedip", "Lampu Bintang", "Diam"]
+min = 0
+max = 17
+step = 1
+default = 0
+
+[[param]]
+key = "strength"
+label = "Kekuatan"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 40
+
+[[param]]
+key = "cycles"
+label = "Siklus"
+min = 1
+max = 12
+step = 1
+default = 3
+
+[[param]]
+key = "speed"
+label = "Kecepatan"
+unit = "%"
+min = 0
+max = 300
+step = 1
+default = 100
+
+[[param]]
+key = "direction"
+label = "Arah"
+unit = "°"
+min = 0
+max = 360
+step = 1
+default = 0
+
+[[param]]
+key = "feather"
+label = "Tepi Mask"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 20
+
+[[param]]
+key = "anchor_x"
+label = "Jangkar X"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "anchor_y"
+label = "Jangkar Y"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 100
+
+[[param]]
+key = "m0_kind"
+label = "Mask 1 Jenis"
+group = "Mask 1"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m0_x"
+label = "Mask 1 X"
+group = "Mask 1"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m0_y"
+label = "Mask 1 Y"
+group = "Mask 1"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m0_w"
+label = "Mask 1 Lebar"
+group = "Mask 1"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m0_h"
+label = "Mask 1 Tinggi"
+group = "Mask 1"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m1_kind"
+label = "Mask 2 Jenis"
+group = "Mask 2"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m1_x"
+label = "Mask 2 X"
+group = "Mask 2"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m1_y"
+label = "Mask 2 Y"
+group = "Mask 2"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m1_w"
+label = "Mask 2 Lebar"
+group = "Mask 2"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m1_h"
+label = "Mask 2 Tinggi"
+group = "Mask 2"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m2_kind"
+label = "Mask 3 Jenis"
+group = "Mask 3"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m2_x"
+label = "Mask 3 X"
+group = "Mask 3"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m2_y"
+label = "Mask 3 Y"
+group = "Mask 3"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m2_w"
+label = "Mask 3 Lebar"
+group = "Mask 3"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m2_h"
+label = "Mask 3 Tinggi"
+group = "Mask 3"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m3_kind"
+label = "Mask 4 Jenis"
+group = "Mask 4"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m3_x"
+label = "Mask 4 X"
+group = "Mask 4"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m3_y"
+label = "Mask 4 Y"
+group = "Mask 4"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m3_w"
+label = "Mask 4 Lebar"
+group = "Mask 4"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m3_h"
+label = "Mask 4 Tinggi"
+group = "Mask 4"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m4_kind"
+label = "Mask 5 Jenis"
+group = "Mask 5"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m4_x"
+label = "Mask 5 X"
+group = "Mask 5"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m4_y"
+label = "Mask 5 Y"
+group = "Mask 5"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m4_w"
+label = "Mask 5 Lebar"
+group = "Mask 5"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m4_h"
+label = "Mask 5 Tinggi"
+group = "Mask 5"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m5_kind"
+label = "Mask 6 Jenis"
+group = "Mask 6"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m5_x"
+label = "Mask 6 X"
+group = "Mask 6"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m5_y"
+label = "Mask 6 Y"
+group = "Mask 6"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m5_w"
+label = "Mask 6 Lebar"
+group = "Mask 6"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m5_h"
+label = "Mask 6 Tinggi"
+group = "Mask 6"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m6_kind"
+label = "Mask 7 Jenis"
+group = "Mask 7"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m6_x"
+label = "Mask 7 X"
+group = "Mask 7"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m6_y"
+label = "Mask 7 Y"
+group = "Mask 7"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m6_w"
+label = "Mask 7 Lebar"
+group = "Mask 7"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m6_h"
+label = "Mask 7 Tinggi"
+group = "Mask 7"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m7_kind"
+label = "Mask 8 Jenis"
+group = "Mask 8"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m7_x"
+label = "Mask 8 X"
+group = "Mask 8"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m7_y"
+label = "Mask 8 Y"
+group = "Mask 8"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m7_w"
+label = "Mask 8 Lebar"
+group = "Mask 8"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m7_h"
+label = "Mask 8 Tinggi"
+group = "Mask 8"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m8_kind"
+label = "Mask 9 Jenis"
+group = "Mask 9"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m8_x"
+label = "Mask 9 X"
+group = "Mask 9"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m8_y"
+label = "Mask 9 Y"
+group = "Mask 9"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m8_w"
+label = "Mask 9 Lebar"
+group = "Mask 9"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m8_h"
+label = "Mask 9 Tinggi"
+group = "Mask 9"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m9_kind"
+label = "Mask 10 Jenis"
+group = "Mask 10"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m9_x"
+label = "Mask 10 X"
+group = "Mask 10"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m9_y"
+label = "Mask 10 Y"
+group = "Mask 10"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m9_w"
+label = "Mask 10 Lebar"
+group = "Mask 10"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m9_h"
+label = "Mask 10 Tinggi"
+group = "Mask 10"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m10_kind"
+label = "Mask 11 Jenis"
+group = "Mask 11"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m10_x"
+label = "Mask 11 X"
+group = "Mask 11"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m10_y"
+label = "Mask 11 Y"
+group = "Mask 11"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m10_w"
+label = "Mask 11 Lebar"
+group = "Mask 11"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m10_h"
+label = "Mask 11 Tinggi"
+group = "Mask 11"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m11_kind"
+label = "Mask 12 Jenis"
+group = "Mask 12"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m11_x"
+label = "Mask 12 X"
+group = "Mask 12"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m11_y"
+label = "Mask 12 Y"
+group = "Mask 12"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m11_w"
+label = "Mask 12 Lebar"
+group = "Mask 12"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m11_h"
+label = "Mask 12 Tinggi"
+group = "Mask 12"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m12_kind"
+label = "Mask 13 Jenis"
+group = "Mask 13"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m12_x"
+label = "Mask 13 X"
+group = "Mask 13"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m12_y"
+label = "Mask 13 Y"
+group = "Mask 13"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m12_w"
+label = "Mask 13 Lebar"
+group = "Mask 13"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m12_h"
+label = "Mask 13 Tinggi"
+group = "Mask 13"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m13_kind"
+label = "Mask 14 Jenis"
+group = "Mask 14"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m13_x"
+label = "Mask 14 X"
+group = "Mask 14"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m13_y"
+label = "Mask 14 Y"
+group = "Mask 14"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m13_w"
+label = "Mask 14 Lebar"
+group = "Mask 14"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m13_h"
+label = "Mask 14 Tinggi"
+group = "Mask 14"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m14_kind"
+label = "Mask 15 Jenis"
+group = "Mask 15"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m14_x"
+label = "Mask 15 X"
+group = "Mask 15"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m14_y"
+label = "Mask 15 Y"
+group = "Mask 15"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m14_w"
+label = "Mask 15 Lebar"
+group = "Mask 15"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m14_h"
+label = "Mask 15 Tinggi"
+group = "Mask 15"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m15_kind"
+label = "Mask 16 Jenis"
+group = "Mask 16"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m15_x"
+label = "Mask 16 X"
+group = "Mask 16"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m15_y"
+label = "Mask 16 Y"
+group = "Mask 16"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m15_w"
+label = "Mask 16 Lebar"
+group = "Mask 16"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m15_h"
+label = "Mask 16 Tinggi"
+group = "Mask 16"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m16_kind"
+label = "Mask 17 Jenis"
+group = "Mask 17"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m16_x"
+label = "Mask 17 X"
+group = "Mask 17"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m16_y"
+label = "Mask 17 Y"
+group = "Mask 17"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m16_w"
+label = "Mask 17 Lebar"
+group = "Mask 17"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m16_h"
+label = "Mask 17 Tinggi"
+group = "Mask 17"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m17_kind"
+label = "Mask 18 Jenis"
+group = "Mask 18"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m17_x"
+label = "Mask 18 X"
+group = "Mask 18"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m17_y"
+label = "Mask 18 Y"
+group = "Mask 18"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m17_w"
+label = "Mask 18 Lebar"
+group = "Mask 18"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m17_h"
+label = "Mask 18 Tinggi"
+group = "Mask 18"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m18_kind"
+label = "Mask 19 Jenis"
+group = "Mask 19"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m18_x"
+label = "Mask 19 X"
+group = "Mask 19"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m18_y"
+label = "Mask 19 Y"
+group = "Mask 19"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m18_w"
+label = "Mask 19 Lebar"
+group = "Mask 19"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m18_h"
+label = "Mask 19 Tinggi"
+group = "Mask 19"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m19_kind"
+label = "Mask 20 Jenis"
+group = "Mask 20"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m19_x"
+label = "Mask 20 X"
+group = "Mask 20"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m19_y"
+label = "Mask 20 Y"
+group = "Mask 20"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m19_w"
+label = "Mask 20 Lebar"
+group = "Mask 20"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m19_h"
+label = "Mask 20 Tinggi"
+group = "Mask 20"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m20_kind"
+label = "Mask 21 Jenis"
+group = "Mask 21"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m20_x"
+label = "Mask 21 X"
+group = "Mask 21"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m20_y"
+label = "Mask 21 Y"
+group = "Mask 21"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m20_w"
+label = "Mask 21 Lebar"
+group = "Mask 21"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m20_h"
+label = "Mask 21 Tinggi"
+group = "Mask 21"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m21_kind"
+label = "Mask 22 Jenis"
+group = "Mask 22"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m21_x"
+label = "Mask 22 X"
+group = "Mask 22"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m21_y"
+label = "Mask 22 Y"
+group = "Mask 22"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m21_w"
+label = "Mask 22 Lebar"
+group = "Mask 22"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m21_h"
+label = "Mask 22 Tinggi"
+group = "Mask 22"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m22_kind"
+label = "Mask 23 Jenis"
+group = "Mask 23"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m22_x"
+label = "Mask 23 X"
+group = "Mask 23"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m22_y"
+label = "Mask 23 Y"
+group = "Mask 23"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m22_w"
+label = "Mask 23 Lebar"
+group = "Mask 23"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m22_h"
+label = "Mask 23 Tinggi"
+group = "Mask 23"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m23_kind"
+label = "Mask 24 Jenis"
+group = "Mask 24"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 0
+
+[[param]]
+key = "m23_x"
+label = "Mask 24 X"
+group = "Mask 24"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m23_y"
+label = "Mask 24 Y"
+group = "Mask 24"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "m23_w"
+label = "Mask 24 Lebar"
+group = "Mask 24"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "m23_h"
+label = "Mask 24 Tinggi"
+group = "Mask 24"
+unit = "%"
+min = 0
+max = 200
+step = 1
+default = 40
+
+[[param]]
+key = "lamp_count"
+label = "Jumlah Lampu"
+group = "Lampu"
+type = "int"
+min = 0
+max = 24
+step = 1
+default = 0
+
+[[param]]
+key = "lamp0_x"
+label = "Lampu 1 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp0_y"
+label = "Lampu 1 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp1_x"
+label = "Lampu 2 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp1_y"
+label = "Lampu 2 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp2_x"
+label = "Lampu 3 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp2_y"
+label = "Lampu 3 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp3_x"
+label = "Lampu 4 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp3_y"
+label = "Lampu 4 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp4_x"
+label = "Lampu 5 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp4_y"
+label = "Lampu 5 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp5_x"
+label = "Lampu 6 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp5_y"
+label = "Lampu 6 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp6_x"
+label = "Lampu 7 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp6_y"
+label = "Lampu 7 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp7_x"
+label = "Lampu 8 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp7_y"
+label = "Lampu 8 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp8_x"
+label = "Lampu 9 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp8_y"
+label = "Lampu 9 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp9_x"
+label = "Lampu 10 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp9_y"
+label = "Lampu 10 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp10_x"
+label = "Lampu 11 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp10_y"
+label = "Lampu 11 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp11_x"
+label = "Lampu 12 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp11_y"
+label = "Lampu 12 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp12_x"
+label = "Lampu 13 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp12_y"
+label = "Lampu 13 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp13_x"
+label = "Lampu 14 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp13_y"
+label = "Lampu 14 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp14_x"
+label = "Lampu 15 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp14_y"
+label = "Lampu 15 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp15_x"
+label = "Lampu 16 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp15_y"
+label = "Lampu 16 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp16_x"
+label = "Lampu 17 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp16_y"
+label = "Lampu 17 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp17_x"
+label = "Lampu 18 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp17_y"
+label = "Lampu 18 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp18_x"
+label = "Lampu 19 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp18_y"
+label = "Lampu 19 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp19_x"
+label = "Lampu 20 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp19_y"
+label = "Lampu 20 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp20_x"
+label = "Lampu 21 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp20_y"
+label = "Lampu 21 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp21_x"
+label = "Lampu 22 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp21_y"
+label = "Lampu 22 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp22_x"
+label = "Lampu 23 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp22_y"
+label = "Lampu 23 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp23_x"
+label = "Lampu 24 X"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "lamp23_y"
+label = "Lampu 24 Y"
+group = "Lampu"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold_count"
+label = "Jumlah Titik Tahan"
+group = "Jangkar"
+type = "int"
+min = 0
+max = 12
+step = 1
+default = 0
+
+[[param]]
+key = "hold0_x"
+label = "Titik Tahan 1 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold0_y"
+label = "Titik Tahan 1 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold1_x"
+label = "Titik Tahan 2 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold1_y"
+label = "Titik Tahan 2 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold2_x"
+label = "Titik Tahan 3 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold2_y"
+label = "Titik Tahan 3 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold3_x"
+label = "Titik Tahan 4 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold3_y"
+label = "Titik Tahan 4 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold4_x"
+label = "Titik Tahan 5 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold4_y"
+label = "Titik Tahan 5 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold5_x"
+label = "Titik Tahan 6 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold5_y"
+label = "Titik Tahan 6 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold6_x"
+label = "Titik Tahan 7 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold6_y"
+label = "Titik Tahan 7 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold7_x"
+label = "Titik Tahan 8 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold7_y"
+label = "Titik Tahan 8 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold8_x"
+label = "Titik Tahan 9 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold8_y"
+label = "Titik Tahan 9 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold9_x"
+label = "Titik Tahan 10 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold9_y"
+label = "Titik Tahan 10 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold10_x"
+label = "Titik Tahan 11 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold10_y"
+label = "Titik Tahan 11 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold11_x"
+label = "Titik Tahan 12 X"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[[param]]
+key = "hold11_y"
+label = "Titik Tahan 12 Y"
+group = "Jangkar"
+unit = "%"
+min = 0
+max = 100
+step = 1
+default = 50
+
+[wgsl]
+entry = "effect.wgsl"
+
+[card]
+moment = 1.0
