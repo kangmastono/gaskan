@@ -223,7 +223,7 @@ impl Studio {
             let log = std::fs::read(recording.path.with_extension("log")).unwrap_or_default();
             let text = String::from_utf8_lossy(&log);
             match text.lines().rev().find(|line| !line.trim().is_empty()) {
-                Some(line) => self.notify(&tf("mediaPane.recordFailed", &[line]), true),
+                Some(line) => self.notify(&tf("mediaPane.recordFailed", &[&line]), true),
                 None => self.notify(&t("mediaPane.recordFailedEmpty"), true),
             }
         }
