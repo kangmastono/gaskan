@@ -2462,6 +2462,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_export_looping_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Export(ExportMsg::LoopingChanged(on)));
     }));
+    app.on_export_device_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Export(ExportMsg::DeviceChanged(index)));
+    }));
     app.on_export_ten_bit_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Export(ExportMsg::TenBitChanged(on)));
     }));

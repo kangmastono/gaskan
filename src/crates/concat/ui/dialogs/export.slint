@@ -68,6 +68,8 @@ export struct ExportData {
     ten-bit: bool,
     /// Loop the picture to the end of the audio (Gaskan Bro).
     looping: bool,
+    /// 0 CPU, 1 AMD, 2 Intel, 3 NVIDIA.
+    device: int,
     /// What looping will do on this timeline, in words; empty when it
     /// needs no saying.
     loop-note: string,
@@ -306,6 +308,7 @@ component OutputSection inherits DialogSection {
     callback ten-bit-changed(on: bool);
     callback hdr-changed(on: bool);
     callback looping-changed(on: bool);
+    callback device-changed(index: int);
 
     title: I18n.t("export.output");
 
@@ -426,6 +429,15 @@ component OutputSection inherits DialogSection {
 
     // Looping (Gaskan Bro): repeat the video/image until the audio
     // playlist ends, so a short clip can carry a whole song.
+    DialogRow {
+        label: "Perangkat";
+        Select {
+            current: root.data.device;
+            options: ["CPU (tanpa GPU)", "AMD", "Intel", "NVIDIA"];
+            changed(index) => { root.device-changed(index); }
+        }
+    }
+
     DialogRow {
         label: I18n.t("export.looping");
         HorizontalLayout {
@@ -626,6 +638,7 @@ export component ExportDialog inherits Rectangle {
     callback ten-bit-changed(on: bool);
     callback hdr-changed(on: bool);
     callback looping-changed(on: bool);
+    callback device-changed(index: int);
     callback bitrate-changed(mbps: float);
     callback begin();
     callback cancel();
@@ -763,6 +776,7 @@ export component ExportDialog inherits Rectangle {
                             ten-bit-changed(on) => { root.ten-bit-changed(on); }
                             hdr-changed(on) => { root.hdr-changed(on); }
                             looping-changed(on) => { root.looping-changed(on); }
+                            device-changed(index) => { root.device-changed(index); }
                         }
                     }
 
@@ -804,6 +818,7 @@ export component ExportDialog inherits Rectangle {
                                 ten-bit-changed(on) => { root.ten-bit-changed(on); }
                                 hdr-changed(on) => { root.hdr-changed(on); }
                             looping-changed(on) => { root.looping-changed(on); }
+                            device-changed(index) => { root.device-changed(index); }
                             }
                         }
                     }
@@ -841,6 +856,7 @@ export component ExportDialog inherits Rectangle {
                                 ten-bit-changed(on) => { root.ten-bit-changed(on); }
                                 hdr-changed(on) => { root.hdr-changed(on); }
                             looping-changed(on) => { root.looping-changed(on); }
+                            device-changed(index) => { root.device-changed(index); }
                             }
                         }
 

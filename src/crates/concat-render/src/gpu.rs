@@ -1144,6 +1144,19 @@ pub struct Rung {
     pub software: bool,
 }
 
+/// The export device picked: 0 CPU, 1 AMD, 2 Intel, 3 NVIDIA. 255 while
+/// nothing has picked, which leaves the library choosing as before.
+static RENDER_CHOICE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(255);
+
+pub fn set_render_choice(choice: u8) {
+    RENDER_CHOICE.store(choice, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn render_choice() -> Option<u8> {
+    let choice = RENDER_CHOICE.load(std::sync::atomic::Ordering::Relaxed);
+    (choice <= 3).then_some(choice)
+}
+
 /// A compositor that draws on the GPU. See the module docs.
 pub struct WgpuCompositor {
     device: wgpu::Device,
@@ -1338,6 +1351,32 @@ impl WgpuCompositor {
         Self::own_api_first(true)
     }
 
+    /// The device the person picked for export, or `None` when nobody
+    /// picked one or it will not open. CPU is the software adapter, which
+    /// draws every effect on the processor; the others are a card by its
+    /// maker.
+    pub fn chosen() -> Option<Self> {
+        let choice = render_choice()?;
+        let opened = match choice {
+            0 => Self::software(),
+            _ => {
+                let vendor = match choice {
+                    1 => 0x1002, // AMD
+                    2 => 0x8086, // Intel
+                    _ => 0x10DE, // NVIDIA
+                };
+                Self::rungs()
+                    .into_iter()
+                    .filter(|rung| !rung.software)
+                    .find_map(|rung| Self::on_rung_of(rung, Some(vendor)))
+            }
+        };
+        if opened.is_none() {
+            log::warn!("compositor: the picked device ({choice}) would not open");
+        }
+        opened
+    }
+
     /// [`WgpuCompositor::new`]'s order of asking: the platform's own API,
     /// then, except on Windows, every API wgpu was built with. `software_only` leaves the
     /// hardware adapters out.
@@ -1409,15 +1448,28 @@ impl WgpuCompositor {
     /// A compositor on the best adapter `rung` names, or `None` when it
     /// opens no device there.
     pub fn on_rung(rung: Rung) -> Option<Self> {
+        Self::on_rung_of(rung, None)
+    }
+
+    /// [`WgpuCompositor::on_rung`], held to one maker's card.
+    fn on_rung_of(rung: Rung, vendor: Option<u32>) -> Option<Self> {
         let Rung { backends, software } = rung;
         let instance = instance_for(rung);
         {
-            let adapter =
-                match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-                    power_preference: wgpu::PowerPreference::HighPerformance,
-                    force_fallback_adapter: software,
-                    ..Default::default()
-                })) {
+            let adapter = match vendor {
+                Some(vendor) => pollster::block_on(instance.enumerate_adapters(backends))
+                    .into_iter()
+                    .find(|adapter| {
+                        let info = adapter.get_info();
+                        info.vendor == vendor && info.device_type != wgpu::DeviceType::Cpu
+                    })?,
+                None => match pollster::block_on(instance.request_adapter(
+                    &wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::HighPerformance,
+                        force_fallback_adapter: software,
+                        ..Default::default()
+                    },
+                )) {
                     Ok(adapter) => adapter,
                     Err(error) => {
                         log::info!(
@@ -1426,7 +1478,8 @@ impl WgpuCompositor {
                         );
                         return None;
                     }
-                };
+                },
+            };
             let info = adapter.get_info();
             // A GPU's rung that finds only Windows' software renderer - a
             // machine with no driver Concat can use - leaves it to the

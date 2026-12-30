@@ -54,6 +54,8 @@ pub enum ExportMsg {
     TenBitChanged(bool),
     /// Loop the video/image to the end of the audio (Gaskan Bro).
     LoopingChanged(bool),
+    /// 0 CPU, 1 AMD, 2 Intel, 3 NVIDIA.
+    DeviceChanged(i32),
     /// For an HDR timeline: written HDR (true), or tone-mapped to SDR.
     HdrChanged(bool),
     /// The target bitrate field, in Mbps: the bitrate becomes a custom one.
@@ -96,6 +98,8 @@ pub struct ExportPane {
     pub ten_bit: bool,
     /// Repeat the picture until the audio ends, on the export copy only.
     pub looping: bool,
+    /// What the export is drawn on; the CPU unless another is picked.
+    pub device: u8,
     /// An HDR timeline written tone-mapped to SDR rather than as it is.
     pub sdr: bool,
     /// The typed bitrate in kbps, the one written when `custom`.
@@ -122,6 +126,7 @@ impl Default for ExportPane {
             codec: 0,
             ten_bit: false,
             looping: false,
+            device: 0,
             sdr: false,
             bitrate: 8000,
             phase: ExportPhase::Idle,
@@ -172,6 +177,7 @@ impl ExportPane {
             }
             ExportMsg::TenBitChanged(on) => self.ten_bit = on,
             ExportMsg::LoopingChanged(on) => self.looping = on,
+            ExportMsg::DeviceChanged(index) => self.device = index.clamp(0, 3) as u8,
             ExportMsg::HdrChanged(on) => self.sdr = !on,
             ExportMsg::BitrateChanged(mbps) => {
                 if mbps.is_finite() {
@@ -460,6 +466,7 @@ impl ExportPane {
     /// [`ExportPane::start`], with `overwrite` saying the person has
     /// answered the sheet that asked about the file already there.
     fn begin(&mut self, studio: &mut Studio, overwrite: bool) {
+        concat_render::gpu::set_render_choice(self.device);
         if studio.session.is_none() {
             return;
         }
@@ -714,6 +721,7 @@ impl ExportPane {
             rate_controlled: self.codec(studio).rate_controlled(),
             ten_bit: self.ten_bit,
             looping: self.looping,
+            device: i32::from(self.device),
             loop_note: if !self.looping {
                 SharedString::new()
             } else if let Some(plan) = loop_plan(studio.doc()) {

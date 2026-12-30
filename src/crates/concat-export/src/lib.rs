@@ -1839,6 +1839,9 @@ fn recovered(losses: u32, hdr: bool, dead: WgpuCompositor, lent: bool) -> Drawer
             // Lent the window's device, which still holds it: the software
             // adapter, another adapter than the window's GPU.
             (_, true) => WgpuCompositor::software(),
+            (_, false) if concat_render::gpu::render_choice() == Some(0) => {
+                WgpuCompositor::software()
+            }
             (_, false) => headless_sibling().or_else(WgpuCompositor::software),
         }
     };
@@ -1962,8 +1965,10 @@ fn render_picture(
     let effect_offset = quantise(request.effect_time_offset, rate);
     // Whether the window lent its device: a death under the export is then
     // answered on that device again before anything else (see `recovered`).
-    let lent = compositor.is_some();
-    let gpu = match compositor {
+    // A device the person picked comes before the window's own.
+    let chosen = WgpuCompositor::chosen();
+    let lent = chosen.is_none() && compositor.is_some();
+    let gpu = match chosen.or(compositor) {
         Some(lent) => lent,
         None => best_compositor()?,
     };

@@ -385,6 +385,7 @@ export component App inherits Window {
     callback export-ten-bit-changed(on: bool);
     callback export-hdr-changed(on: bool);
     callback export-looping-changed(on: bool);
+    callback export-device-changed(index: int);
     callback export-bitrate-changed(mbps: float);
     callback export-start();
     callback export-cancel();
@@ -949,6 +950,7 @@ export component App inherits Window {
         ten-bit-changed(on) => { root.export-ten-bit-changed(on); }
         hdr-changed(on) => { root.export-hdr-changed(on); }
         looping-changed(on) => { root.export-looping-changed(on); }
+        device-changed(index) => { root.export-device-changed(index); }
         bitrate-changed(mbps) => { root.export-bitrate-changed(mbps); }
         begin => { root.export-start(); }
         cancel => { root.export-cancel(); }
