@@ -67,7 +67,7 @@ pub struct LoopSettings {
 impl Default for LoopSettings {
     fn default() -> Self {
         Self {
-            motion: 0,
+            motion: 17, // Diam
             strength: 40.0,
             cycles: 3.0,
             speed: 100.0,
@@ -312,7 +312,7 @@ impl Studio {
 
     pub fn loop_motion(&mut self, motion: i32) {
         self.loop_load();
-        self.loop_state.settings.motion = motion.clamp(0, 17);
+        self.loop_state.settings.motion = motion.clamp(0, 18);
         self.loop_write();
     }
 

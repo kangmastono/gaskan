@@ -1339,6 +1339,7 @@
   "loop.applyLoop": "Apply Loop",
   "loop.applied": "Loop applied. Export the video when ready.",
   "loop.maskFull": "The mask area is full (6 shapes). Clear the area to start again.",
+  "loop.motionBreath": "Breathing (soft)",
   "loop.motionStill": "Still",
   "loop.object": "Object",
   "loop.addObject": "+ Add object",

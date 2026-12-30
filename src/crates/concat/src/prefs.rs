@@ -580,7 +580,7 @@ impl Preferences {
 
     /// Whether videos get scrub copies; see `scrub_copies`.
     pub fn scrub_copies(&self) -> bool {
-        self.scrub_copies.unwrap_or(true)
+        self.scrub_copies.unwrap_or(false)
     }
 
     /// Which of `names` — the theme's accents, in its order — the remembered

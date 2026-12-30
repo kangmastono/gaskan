@@ -15,12 +15,12 @@ description = "Gerakan berulang di dalam area mask: daun, air, api, asap, hujan,
 key = "motion"
 label = "Gerakan"
 type = "enum"
-values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-labels = ["Daun", "Ayun Tertiup Angin", "Air", "Api", "Asap", "Awan", "Air Terjun", "Hujan", "Salju", "Kabut", "Denyut", "Mata Berkedip", "Rambut Tertiup Angin", "Baju Tertiup Angin", "Cahaya", "Lampu Kedip", "Lampu Bintang", "Diam"]
+values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+labels = ["Daun", "Ayun Tertiup Angin", "Air", "Api", "Asap", "Awan", "Air Terjun", "Hujan", "Salju", "Kabut", "Denyut", "Mata Berkedip", "Rambut Tertiup Angin", "Baju Tertiup Angin", "Cahaya", "Lampu Kedip", "Lampu Bintang", "Diam", "Nafas (lembut)"]
 min = 0
-max = 17
+max = 18
 step = 1
-default = 0
+default = 17
 
 [[param]]
 key = "strength"

@@ -137,6 +137,7 @@ fn g_cloud(p: vec2<f32>, phase: f32, scale: f32) -> f32 {
 /// x/y pusat dan w/h ukuran, semua persen layar. feather persen.
 fn g_shape(kind: f32, x: f32, y: f32, w: f32, h: f32,
            uv: vec2<f32>, aspect: f32, feather: f32) -> f32 {
+    if (kind < 0.5) { return 0.0; }
     let centre = vec2<f32>(x, y) / 100.0;
     let half = max(vec2<f32>(w, h) / 200.0, vec2<f32>(0.0005));
     let soft = 0.002 + clamp(feather, 0.0, 100.0) / 100.0 * 0.15;
@@ -229,6 +230,18 @@ fn g_lock(x: f32, y: f32, index: f32, uv: vec2<f32>, aspect: f32) -> f32 {
     if (params.hold_count <= index) { return 1.0; }
     let d = length((uv - vec2<f32>(x, y) / 100.0) * vec2<f32>(aspect, 1.0));
     return smoothstep(0.06, 0.12, d);
+}
+
+/// Bentuk tambah yang paling dekat dengan uv: (x, y, w, h) dalam 0..1.
+fn g_near(best: vec4<f32>, kind: f32, x: f32, y: f32, w: f32, h: f32,
+          uv: vec2<f32>) -> vec4<f32> {
+    if (kind != 1.0 && kind != 2.0) { return best; }
+    let c = vec4<f32>(x, y, w, h) / 100.0;
+    if (best.z <= 0.0) { return c; }
+    let now = length((uv - c.xy) / max(c.zw, vec2<f32>(0.001)));
+    let was = length((uv - best.xy) / max(best.zw, vec2<f32>(0.001)));
+    if (now < was) { return c; }
+    return best;
 }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
@@ -326,7 +339,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     if (centre_n > 0.0) { centre = centre_sum / centre_n; }
 
     // ── Waktu & arah ──────────────────────────────────────────────
-    var motion = i32(round(clamp(params.motion, 0.0, 17.0)));
+    var motion = i32(round(clamp(params.motion, 0.0, 18.0)));
     // Diam (17): gambar tidak bergerak; titik lampu, bila ada, berkedip.
     if (motion == 17 && params.lamp_count > 0.0) { motion = 15; }
     let str = clamp(params.strength, 0.0, 100.0) / 100.0;
@@ -411,16 +424,28 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         overlay = from_display(vec3<f32>(0.92, 0.97, 1.0));
         overlay_a = smoothstep(0.35, 1.0, fall) * smoothstep(-0.2, 0.7, lane) * 0.65 * str;
     } else if (motion == 3) {
-        // Api: distorsi naik bergoyang + kilau hangat.
-        let rise = clamp(dist_anchor, 0.0, 1.0);
-        let drift = vec2<f32>(sin(phase), cos(phase)) * 0.35;
-        let n = g_fbm(p * (2.0 + cyc * 0.5) + drift, 41.0);
-        let sway = sin(phase * 2.0 - dot(p, dirv) * 6.0 + n * 3.0);
-        offset = perp * sway * 0.022 * str * rise
-            + dirv * n * 0.010 * str * rise;
-        let flame = g_cloud(p, -phase * 2.0, 3.5);
-        glow_add = from_display(vec3<f32>(1.0, 0.45, 0.10))
-            * smoothstep(0.45, 0.95, flame) * 0.35 * str;
+        // Api: gambar mengalir ke atas (dua fase bergantian, mulus di
+        // titik loop), lidah api naik, dan cahayanya berkedip. Piksel
+        // hangat (nyala) paling terpengaruh, batu di sekitarnya tidak.
+        let warm = smoothstep(0.04, 0.35, base.r - base.b);
+        let amp = str * (0.15 + 0.85 * warm);
+        let turns = cyc * 3.0;
+        let n0 = g_noise(vec2<f32>(p.x * 18.0, p.y * 4.0), 41.0);
+        let f1 = fract(u * turns + n0 * 0.35);
+        let f2 = fract(f1 + 0.5);
+        flow_w = abs(1.0 - 2.0 * f1);
+        let w1 = g_noise(vec2<f32>(p.x * 28.0, (p.y + f1 * 0.25) * 14.0), 43.0);
+        let w2 = g_noise(vec2<f32>(p.x * 28.0, (p.y + f2 * 0.25) * 14.0), 44.0);
+        // Ambil dari bawah, jadi nyala tampak naik.
+        flow_a = vec2<f32>(w1 * 0.016 / aspect, f1 * 0.070) * amp;
+        flow_b = vec2<f32>(w2 * 0.016 / aspect, f2 * 0.070) * amp;
+        flowing = true;
+        let t1 = g_noise(vec2<f32>(p.x * 24.0, (p.y + f1 * 0.40) * 7.0), 47.0);
+        let t2 = g_noise(vec2<f32>(p.x * 24.0, (p.y + f2 * 0.40) * 7.0), 48.0);
+        let tongue = smoothstep(0.05, 0.65, mix(t1, t2, flow_w));
+        let flicker = 0.6 * sin(phase * 7.0) + 0.4 * sin(phase * 13.0 + n0 * 2.0);
+        glow_add = from_display(vec3<f32>(1.0, 0.50, 0.08))
+            * warm * str * max(tongue * 0.45 + flicker * 0.12, 0.0);
     } else if (motion == 4 || motion == 5 || motion == 9) {
         // Asap / Awan / Kabut: distorsi lambat + lapisan lembut.
         let drift = vec2<f32>(sin(phase), cos(phase)) * 0.25;
@@ -450,13 +475,12 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         // Denyut: skala berdenyut dari tengah mask.
         let s = 1.0 + sin(phase) * 0.09 * str;
         suv = centre + (uv - centre) / s;
-    } else if (motion == 11) {
-        // Mata berkedip: kompresi vertikal singkat ke garis tengah
-        // mask, kedip tiap ~3 detik pada speed 100.
-        let ph = fract(t * sp / 3.0);
-        let blink = smoothstep(0.0, 0.025, ph) * (1.0 - smoothstep(0.025, 0.085, ph));
-        let squeeze = 1.0 - blink * 0.92 * str;
-        suv = vec2<f32>(uv.x, centre.y + (uv.y - centre.y) / max(squeeze, 0.08));
+    } else if (motion == 18) {
+        // Nafas (lembut): mengembang pelan dari tengah mask, lebih ke
+        // atas-bawah daripada ke samping, sekali tiap 4 detik.
+        let breath = (0.5 - 0.5 * cos(phase)) * str;
+        suv = centre + (uv - centre)
+            / vec2<f32>(1.0 + 0.018 * breath, 1.0 + 0.045 * breath);
     } else if (motion == 14) {
         // Cahaya: kilau berdenyut lembut dari tengah mask.
         let d = length(p - vec2<f32>(centre.x * aspect, centre.y));
@@ -513,7 +537,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     lock = min(lock, g_lock(params.hold10_x, params.hold10_y, 10.0, uv, aspect));
     lock = min(lock, g_lock(params.hold11_x, params.hold11_y, 11.0, uv, aspect));
 
-    if (motion != 10 && motion != 11) {
+    if (motion != 10 && motion != 11 && motion != 18) {
         suv = uv + offset / vec2<f32>(aspect, 1.0);
     }
     var treated = sample(g_mirror(mix(uv, suv, lock)));
@@ -523,5 +547,63 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     }
     treated = vec4<f32>(mix(treated.rgb, overlay, clamp(overlay_a * lock, 0.0, 1.0)) + glow_add * lock,
                         base.a);
+    // Mata berkedip: kelopak turun dari atas ke bawah, bulu mata di
+    // tepinya. Satu Elips pas di tiap mata memberi bentuk terbaik.
+    if (motion == 11) {
+        var eye = vec4<f32>(0.0);
+        eye = g_near(eye, params.m0_kind, params.m0_x, params.m0_y, params.m0_w, params.m0_h, uv);
+        eye = g_near(eye, params.m1_kind, params.m1_x, params.m1_y, params.m1_w, params.m1_h, uv);
+        eye = g_near(eye, params.m2_kind, params.m2_x, params.m2_y, params.m2_w, params.m2_h, uv);
+        eye = g_near(eye, params.m3_kind, params.m3_x, params.m3_y, params.m3_w, params.m3_h, uv);
+        eye = g_near(eye, params.m4_kind, params.m4_x, params.m4_y, params.m4_w, params.m4_h, uv);
+        eye = g_near(eye, params.m5_kind, params.m5_x, params.m5_y, params.m5_w, params.m5_h, uv);
+        eye = g_near(eye, params.m6_kind, params.m6_x, params.m6_y, params.m6_w, params.m6_h, uv);
+        eye = g_near(eye, params.m7_kind, params.m7_x, params.m7_y, params.m7_w, params.m7_h, uv);
+        eye = g_near(eye, params.m8_kind, params.m8_x, params.m8_y, params.m8_w, params.m8_h, uv);
+        eye = g_near(eye, params.m9_kind, params.m9_x, params.m9_y, params.m9_w, params.m9_h, uv);
+        eye = g_near(eye, params.m10_kind, params.m10_x, params.m10_y, params.m10_w, params.m10_h, uv);
+        eye = g_near(eye, params.m11_kind, params.m11_x, params.m11_y, params.m11_w, params.m11_h, uv);
+        eye = g_near(eye, params.m12_kind, params.m12_x, params.m12_y, params.m12_w, params.m12_h, uv);
+        eye = g_near(eye, params.m13_kind, params.m13_x, params.m13_y, params.m13_w, params.m13_h, uv);
+        eye = g_near(eye, params.m14_kind, params.m14_x, params.m14_y, params.m14_w, params.m14_h, uv);
+        eye = g_near(eye, params.m15_kind, params.m15_x, params.m15_y, params.m15_w, params.m15_h, uv);
+        eye = g_near(eye, params.m16_kind, params.m16_x, params.m16_y, params.m16_w, params.m16_h, uv);
+        eye = g_near(eye, params.m17_kind, params.m17_x, params.m17_y, params.m17_w, params.m17_h, uv);
+        eye = g_near(eye, params.m18_kind, params.m18_x, params.m18_y, params.m18_w, params.m18_h, uv);
+        eye = g_near(eye, params.m19_kind, params.m19_x, params.m19_y, params.m19_w, params.m19_h, uv);
+        eye = g_near(eye, params.m20_kind, params.m20_x, params.m20_y, params.m20_w, params.m20_h, uv);
+        eye = g_near(eye, params.m21_kind, params.m21_x, params.m21_y, params.m21_w, params.m21_h, uv);
+        eye = g_near(eye, params.m22_kind, params.m22_x, params.m22_y, params.m22_w, params.m22_h, uv);
+        eye = g_near(eye, params.m23_kind, params.m23_x, params.m23_y, params.m23_w, params.m23_h, uv);
+        if (eye.z <= 0.0) { eye = vec4<f32>(0.5, 0.5, 1.0, 1.0); }
+        // Sekali tiap ~3 detik pada speed 100: turun cepat, naik pelan.
+        let ph = fract(t * sp / 3.0);
+        let blink = smoothstep(0.0, 0.040, ph) * (1.0 - smoothstep(0.055, 0.130, ph));
+        let closed = blink * clamp(str * 2.5, 0.0, 1.0);
+        let nx = clamp((uv.x - eye.x) / (eye.z * 0.5), -1.0, 1.0);
+        let arc = sqrt(max(1.0 - nx * nx, 0.0));
+        let half = eye.w * 0.5;
+        let top = eye.y - half * arc;
+        let edge = mix(top, eye.y + half * 0.75 * arc, closed);
+        // Kulit kelopak diambil dari tepat di atas mata.
+        let skin_y = eye.y - half * 1.15 - max(edge - uv.y, 0.0) * 0.25;
+        let skin = sample(g_mirror(vec2<f32>(uv.x, skin_y)));
+        let soft = max(eye.w * 0.04, 0.001);
+        let lidded = (1.0 - smoothstep(edge - soft, edge + soft, uv.y))
+            * step(0.001, closed);
+        var face = mix(base.rgb, skin.rgb * mix(1.0, 0.88, closed), lidded);
+        // Garis kelopak dan helai bulu mata yang melengkung ke luar.
+        let d = uv.y - edge;
+        let line = 1.0 - smoothstep(eye.w * 0.03, eye.w * 0.07, abs(d));
+        let slant = uv.x - nx * max(d, 0.0) * 0.7;
+        let strand = (slant - eye.x) / max(eye.z, 0.001) * 22.0;
+        let hair = 1.0 - smoothstep(0.10, 0.28, abs(fract(strand) - 0.5));
+        let len = eye.w * (0.16 + 0.12 * hash(vec2<f32>(floor(strand), 3.0), 7.0));
+        let lash = hair * step(0.0, d) * (1.0 - smoothstep(len * 0.5, len, d));
+        let dark = max(line, lash) * smoothstep(0.05, 0.35, closed)
+            * smoothstep(0.0, 0.25, arc);
+        face = mix(face, from_display(vec3<f32>(0.06, 0.035, 0.03)), dark * 0.92);
+        treated = vec4<f32>(mix(base.rgb, face, lock), base.a);
+    }
     return mix(base, treated, cov);
 }
