@@ -85,1204 +85,4008 @@ step = 1
 default = 100
 
 [[param]]
-key = "m0_kind"
-label = "Mask 1 Jenis"
-group = "Mask 1"
+key = "mask_on"
+label = "mask_on"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 1
 step = 1
 default = 0
 
 [[param]]
-key = "m0_x"
-label = "Mask 1 X"
-group = "Mask 1"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m0_y"
-label = "Mask 1 Y"
-group = "Mask 1"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m0_w"
-label = "Mask 1 Lebar"
-group = "Mask 1"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m0_h"
-label = "Mask 1 Tinggi"
-group = "Mask 1"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m1_kind"
-label = "Mask 2 Jenis"
-group = "Mask 2"
+key = "mask_v"
+label = "mask_v"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 1
 step = 1
 default = 0
 
 [[param]]
-key = "m1_x"
-label = "Mask 2 X"
-group = "Mask 2"
-unit = "%"
+key = "mask_cx"
+label = "mask_cx"
+group = "Mask"
 min = 0
 max = 100
-step = 1
-default = 50
+default = 0
 
 [[param]]
-key = "m1_y"
-label = "Mask 2 Y"
-group = "Mask 2"
-unit = "%"
+key = "mask_cy"
+label = "mask_cy"
+group = "Mask"
 min = 0
 max = 100
-step = 1
-default = 50
+default = 0
 
 [[param]]
-key = "m1_w"
-label = "Mask 2 Lebar"
-group = "Mask 2"
-unit = "%"
+key = "eye0_x"
+label = "eye0_x"
+group = "Mask"
 min = 0
-max = 200
-step = 1
-default = 40
+max = 100
+default = 0
 
 [[param]]
-key = "m1_h"
-label = "Mask 2 Tinggi"
-group = "Mask 2"
-unit = "%"
+key = "eye0_y"
+label = "eye0_y"
+group = "Mask"
 min = 0
-max = 200
-step = 1
-default = 40
+max = 100
+default = 0
 
 [[param]]
-key = "m2_kind"
-label = "Mask 3 Jenis"
-group = "Mask 3"
+key = "eye0_w"
+label = "eye0_w"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye0_h"
+label = "eye0_h"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye1_x"
+label = "eye1_x"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye1_y"
+label = "eye1_y"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye1_w"
+label = "eye1_w"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye1_h"
+label = "eye1_h"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye2_x"
+label = "eye2_x"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye2_y"
+label = "eye2_y"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye2_w"
+label = "eye2_w"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye2_h"
+label = "eye2_h"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye3_x"
+label = "eye3_x"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye3_y"
+label = "eye3_y"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye3_w"
+label = "eye3_w"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "eye3_h"
+label = "eye3_h"
+group = "Mask"
+min = 0
+max = 100
+default = 0
+
+[[param]]
+key = "g0"
+label = "g0"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m2_x"
-label = "Mask 3 X"
-group = "Mask 3"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m2_y"
-label = "Mask 3 Y"
-group = "Mask 3"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m2_w"
-label = "Mask 3 Lebar"
-group = "Mask 3"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m2_h"
-label = "Mask 3 Tinggi"
-group = "Mask 3"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m3_kind"
-label = "Mask 4 Jenis"
-group = "Mask 4"
+key = "g1"
+label = "g1"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m3_x"
-label = "Mask 4 X"
-group = "Mask 4"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m3_y"
-label = "Mask 4 Y"
-group = "Mask 4"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m3_w"
-label = "Mask 4 Lebar"
-group = "Mask 4"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m3_h"
-label = "Mask 4 Tinggi"
-group = "Mask 4"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m4_kind"
-label = "Mask 5 Jenis"
-group = "Mask 5"
+key = "g2"
+label = "g2"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m4_x"
-label = "Mask 5 X"
-group = "Mask 5"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m4_y"
-label = "Mask 5 Y"
-group = "Mask 5"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m4_w"
-label = "Mask 5 Lebar"
-group = "Mask 5"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m4_h"
-label = "Mask 5 Tinggi"
-group = "Mask 5"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m5_kind"
-label = "Mask 6 Jenis"
-group = "Mask 6"
+key = "g3"
+label = "g3"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m5_x"
-label = "Mask 6 X"
-group = "Mask 6"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m5_y"
-label = "Mask 6 Y"
-group = "Mask 6"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m5_w"
-label = "Mask 6 Lebar"
-group = "Mask 6"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m5_h"
-label = "Mask 6 Tinggi"
-group = "Mask 6"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m6_kind"
-label = "Mask 7 Jenis"
-group = "Mask 7"
+key = "g4"
+label = "g4"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m6_x"
-label = "Mask 7 X"
-group = "Mask 7"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m6_y"
-label = "Mask 7 Y"
-group = "Mask 7"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m6_w"
-label = "Mask 7 Lebar"
-group = "Mask 7"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m6_h"
-label = "Mask 7 Tinggi"
-group = "Mask 7"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m7_kind"
-label = "Mask 8 Jenis"
-group = "Mask 8"
+key = "g5"
+label = "g5"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m7_x"
-label = "Mask 8 X"
-group = "Mask 8"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m7_y"
-label = "Mask 8 Y"
-group = "Mask 8"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m7_w"
-label = "Mask 8 Lebar"
-group = "Mask 8"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m7_h"
-label = "Mask 8 Tinggi"
-group = "Mask 8"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m8_kind"
-label = "Mask 9 Jenis"
-group = "Mask 9"
+key = "g6"
+label = "g6"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m8_x"
-label = "Mask 9 X"
-group = "Mask 9"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m8_y"
-label = "Mask 9 Y"
-group = "Mask 9"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m8_w"
-label = "Mask 9 Lebar"
-group = "Mask 9"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m8_h"
-label = "Mask 9 Tinggi"
-group = "Mask 9"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m9_kind"
-label = "Mask 10 Jenis"
-group = "Mask 10"
+key = "g7"
+label = "g7"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m9_x"
-label = "Mask 10 X"
-group = "Mask 10"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m9_y"
-label = "Mask 10 Y"
-group = "Mask 10"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m9_w"
-label = "Mask 10 Lebar"
-group = "Mask 10"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m9_h"
-label = "Mask 10 Tinggi"
-group = "Mask 10"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m10_kind"
-label = "Mask 11 Jenis"
-group = "Mask 11"
+key = "g8"
+label = "g8"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m10_x"
-label = "Mask 11 X"
-group = "Mask 11"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m10_y"
-label = "Mask 11 Y"
-group = "Mask 11"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m10_w"
-label = "Mask 11 Lebar"
-group = "Mask 11"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m10_h"
-label = "Mask 11 Tinggi"
-group = "Mask 11"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m11_kind"
-label = "Mask 12 Jenis"
-group = "Mask 12"
+key = "g9"
+label = "g9"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m11_x"
-label = "Mask 12 X"
-group = "Mask 12"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m11_y"
-label = "Mask 12 Y"
-group = "Mask 12"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m11_w"
-label = "Mask 12 Lebar"
-group = "Mask 12"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m11_h"
-label = "Mask 12 Tinggi"
-group = "Mask 12"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m12_kind"
-label = "Mask 13 Jenis"
-group = "Mask 13"
+key = "g10"
+label = "g10"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m12_x"
-label = "Mask 13 X"
-group = "Mask 13"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m12_y"
-label = "Mask 13 Y"
-group = "Mask 13"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m12_w"
-label = "Mask 13 Lebar"
-group = "Mask 13"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m12_h"
-label = "Mask 13 Tinggi"
-group = "Mask 13"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m13_kind"
-label = "Mask 14 Jenis"
-group = "Mask 14"
+key = "g11"
+label = "g11"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m13_x"
-label = "Mask 14 X"
-group = "Mask 14"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m13_y"
-label = "Mask 14 Y"
-group = "Mask 14"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m13_w"
-label = "Mask 14 Lebar"
-group = "Mask 14"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m13_h"
-label = "Mask 14 Tinggi"
-group = "Mask 14"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m14_kind"
-label = "Mask 15 Jenis"
-group = "Mask 15"
+key = "g12"
+label = "g12"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m14_x"
-label = "Mask 15 X"
-group = "Mask 15"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m14_y"
-label = "Mask 15 Y"
-group = "Mask 15"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m14_w"
-label = "Mask 15 Lebar"
-group = "Mask 15"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m14_h"
-label = "Mask 15 Tinggi"
-group = "Mask 15"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m15_kind"
-label = "Mask 16 Jenis"
-group = "Mask 16"
+key = "g13"
+label = "g13"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m15_x"
-label = "Mask 16 X"
-group = "Mask 16"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m15_y"
-label = "Mask 16 Y"
-group = "Mask 16"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m15_w"
-label = "Mask 16 Lebar"
-group = "Mask 16"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m15_h"
-label = "Mask 16 Tinggi"
-group = "Mask 16"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m16_kind"
-label = "Mask 17 Jenis"
-group = "Mask 17"
+key = "g14"
+label = "g14"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m16_x"
-label = "Mask 17 X"
-group = "Mask 17"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m16_y"
-label = "Mask 17 Y"
-group = "Mask 17"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m16_w"
-label = "Mask 17 Lebar"
-group = "Mask 17"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m16_h"
-label = "Mask 17 Tinggi"
-group = "Mask 17"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m17_kind"
-label = "Mask 18 Jenis"
-group = "Mask 18"
+key = "g15"
+label = "g15"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m17_x"
-label = "Mask 18 X"
-group = "Mask 18"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m17_y"
-label = "Mask 18 Y"
-group = "Mask 18"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m17_w"
-label = "Mask 18 Lebar"
-group = "Mask 18"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m17_h"
-label = "Mask 18 Tinggi"
-group = "Mask 18"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m18_kind"
-label = "Mask 19 Jenis"
-group = "Mask 19"
+key = "g16"
+label = "g16"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m18_x"
-label = "Mask 19 X"
-group = "Mask 19"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m18_y"
-label = "Mask 19 Y"
-group = "Mask 19"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m18_w"
-label = "Mask 19 Lebar"
-group = "Mask 19"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m18_h"
-label = "Mask 19 Tinggi"
-group = "Mask 19"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m19_kind"
-label = "Mask 20 Jenis"
-group = "Mask 20"
+key = "g17"
+label = "g17"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m19_x"
-label = "Mask 20 X"
-group = "Mask 20"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m19_y"
-label = "Mask 20 Y"
-group = "Mask 20"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m19_w"
-label = "Mask 20 Lebar"
-group = "Mask 20"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m19_h"
-label = "Mask 20 Tinggi"
-group = "Mask 20"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m20_kind"
-label = "Mask 21 Jenis"
-group = "Mask 21"
+key = "g18"
+label = "g18"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m20_x"
-label = "Mask 21 X"
-group = "Mask 21"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m20_y"
-label = "Mask 21 Y"
-group = "Mask 21"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m20_w"
-label = "Mask 21 Lebar"
-group = "Mask 21"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m20_h"
-label = "Mask 21 Tinggi"
-group = "Mask 21"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m21_kind"
-label = "Mask 22 Jenis"
-group = "Mask 22"
+key = "g19"
+label = "g19"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m21_x"
-label = "Mask 22 X"
-group = "Mask 22"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m21_y"
-label = "Mask 22 Y"
-group = "Mask 22"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m21_w"
-label = "Mask 22 Lebar"
-group = "Mask 22"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m21_h"
-label = "Mask 22 Tinggi"
-group = "Mask 22"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m22_kind"
-label = "Mask 23 Jenis"
-group = "Mask 23"
+key = "g20"
+label = "g20"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m22_x"
-label = "Mask 23 X"
-group = "Mask 23"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m22_y"
-label = "Mask 23 Y"
-group = "Mask 23"
-unit = "%"
-min = 0
-max = 100
-step = 1
-default = 50
-
-[[param]]
-key = "m22_w"
-label = "Mask 23 Lebar"
-group = "Mask 23"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m22_h"
-label = "Mask 23 Tinggi"
-group = "Mask 23"
-unit = "%"
-min = 0
-max = 200
-step = 1
-default = 40
-
-[[param]]
-key = "m23_kind"
-label = "Mask 24 Jenis"
-group = "Mask 24"
+key = "g21"
+label = "g21"
+group = "Mask"
 type = "int"
 min = 0
-max = 4
+max = 16777215
 step = 1
 default = 0
 
 [[param]]
-key = "m23_x"
-label = "Mask 24 X"
-group = "Mask 24"
-unit = "%"
+key = "g22"
+label = "g22"
+group = "Mask"
+type = "int"
 min = 0
-max = 100
+max = 16777215
 step = 1
-default = 50
+default = 0
 
 [[param]]
-key = "m23_y"
-label = "Mask 24 Y"
-group = "Mask 24"
-unit = "%"
+key = "g23"
+label = "g23"
+group = "Mask"
+type = "int"
 min = 0
-max = 100
+max = 16777215
 step = 1
-default = 50
+default = 0
 
 [[param]]
-key = "m23_w"
-label = "Mask 24 Lebar"
-group = "Mask 24"
-unit = "%"
+key = "g24"
+label = "g24"
+group = "Mask"
+type = "int"
 min = 0
-max = 200
+max = 16777215
 step = 1
-default = 40
+default = 0
 
 [[param]]
-key = "m23_h"
-label = "Mask 24 Tinggi"
-group = "Mask 24"
-unit = "%"
+key = "g25"
+label = "g25"
+group = "Mask"
+type = "int"
 min = 0
-max = 200
+max = 16777215
 step = 1
-default = 40
+default = 0
+
+[[param]]
+key = "g26"
+label = "g26"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g27"
+label = "g27"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g28"
+label = "g28"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g29"
+label = "g29"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g30"
+label = "g30"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g31"
+label = "g31"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g32"
+label = "g32"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g33"
+label = "g33"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g34"
+label = "g34"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g35"
+label = "g35"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g36"
+label = "g36"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g37"
+label = "g37"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g38"
+label = "g38"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g39"
+label = "g39"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g40"
+label = "g40"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g41"
+label = "g41"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g42"
+label = "g42"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g43"
+label = "g43"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g44"
+label = "g44"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g45"
+label = "g45"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g46"
+label = "g46"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g47"
+label = "g47"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g48"
+label = "g48"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g49"
+label = "g49"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g50"
+label = "g50"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g51"
+label = "g51"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g52"
+label = "g52"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g53"
+label = "g53"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g54"
+label = "g54"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g55"
+label = "g55"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g56"
+label = "g56"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g57"
+label = "g57"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g58"
+label = "g58"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g59"
+label = "g59"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g60"
+label = "g60"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g61"
+label = "g61"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g62"
+label = "g62"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g63"
+label = "g63"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g64"
+label = "g64"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g65"
+label = "g65"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g66"
+label = "g66"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g67"
+label = "g67"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g68"
+label = "g68"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g69"
+label = "g69"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g70"
+label = "g70"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g71"
+label = "g71"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g72"
+label = "g72"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g73"
+label = "g73"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g74"
+label = "g74"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g75"
+label = "g75"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g76"
+label = "g76"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g77"
+label = "g77"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g78"
+label = "g78"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g79"
+label = "g79"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g80"
+label = "g80"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g81"
+label = "g81"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g82"
+label = "g82"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g83"
+label = "g83"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g84"
+label = "g84"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g85"
+label = "g85"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g86"
+label = "g86"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g87"
+label = "g87"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g88"
+label = "g88"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g89"
+label = "g89"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g90"
+label = "g90"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g91"
+label = "g91"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g92"
+label = "g92"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g93"
+label = "g93"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g94"
+label = "g94"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g95"
+label = "g95"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g96"
+label = "g96"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g97"
+label = "g97"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g98"
+label = "g98"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g99"
+label = "g99"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g100"
+label = "g100"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g101"
+label = "g101"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g102"
+label = "g102"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g103"
+label = "g103"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g104"
+label = "g104"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g105"
+label = "g105"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g106"
+label = "g106"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g107"
+label = "g107"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g108"
+label = "g108"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g109"
+label = "g109"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g110"
+label = "g110"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g111"
+label = "g111"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g112"
+label = "g112"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g113"
+label = "g113"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g114"
+label = "g114"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g115"
+label = "g115"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g116"
+label = "g116"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g117"
+label = "g117"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g118"
+label = "g118"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g119"
+label = "g119"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g120"
+label = "g120"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g121"
+label = "g121"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g122"
+label = "g122"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g123"
+label = "g123"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g124"
+label = "g124"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g125"
+label = "g125"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g126"
+label = "g126"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g127"
+label = "g127"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g128"
+label = "g128"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g129"
+label = "g129"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g130"
+label = "g130"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g131"
+label = "g131"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g132"
+label = "g132"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g133"
+label = "g133"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g134"
+label = "g134"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g135"
+label = "g135"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g136"
+label = "g136"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g137"
+label = "g137"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g138"
+label = "g138"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g139"
+label = "g139"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g140"
+label = "g140"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g141"
+label = "g141"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g142"
+label = "g142"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g143"
+label = "g143"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g144"
+label = "g144"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g145"
+label = "g145"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g146"
+label = "g146"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g147"
+label = "g147"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g148"
+label = "g148"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g149"
+label = "g149"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g150"
+label = "g150"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g151"
+label = "g151"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g152"
+label = "g152"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g153"
+label = "g153"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g154"
+label = "g154"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g155"
+label = "g155"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g156"
+label = "g156"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g157"
+label = "g157"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g158"
+label = "g158"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g159"
+label = "g159"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g160"
+label = "g160"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g161"
+label = "g161"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g162"
+label = "g162"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g163"
+label = "g163"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g164"
+label = "g164"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g165"
+label = "g165"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g166"
+label = "g166"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g167"
+label = "g167"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g168"
+label = "g168"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g169"
+label = "g169"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g170"
+label = "g170"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g171"
+label = "g171"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g172"
+label = "g172"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g173"
+label = "g173"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g174"
+label = "g174"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g175"
+label = "g175"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g176"
+label = "g176"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g177"
+label = "g177"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g178"
+label = "g178"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g179"
+label = "g179"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g180"
+label = "g180"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g181"
+label = "g181"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g182"
+label = "g182"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g183"
+label = "g183"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g184"
+label = "g184"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g185"
+label = "g185"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g186"
+label = "g186"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g187"
+label = "g187"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g188"
+label = "g188"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g189"
+label = "g189"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g190"
+label = "g190"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g191"
+label = "g191"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g192"
+label = "g192"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g193"
+label = "g193"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g194"
+label = "g194"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g195"
+label = "g195"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g196"
+label = "g196"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g197"
+label = "g197"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g198"
+label = "g198"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g199"
+label = "g199"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g200"
+label = "g200"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g201"
+label = "g201"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g202"
+label = "g202"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g203"
+label = "g203"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g204"
+label = "g204"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g205"
+label = "g205"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g206"
+label = "g206"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g207"
+label = "g207"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g208"
+label = "g208"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g209"
+label = "g209"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g210"
+label = "g210"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g211"
+label = "g211"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g212"
+label = "g212"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g213"
+label = "g213"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g214"
+label = "g214"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g215"
+label = "g215"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g216"
+label = "g216"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g217"
+label = "g217"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g218"
+label = "g218"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g219"
+label = "g219"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g220"
+label = "g220"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g221"
+label = "g221"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g222"
+label = "g222"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g223"
+label = "g223"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g224"
+label = "g224"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g225"
+label = "g225"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g226"
+label = "g226"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g227"
+label = "g227"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g228"
+label = "g228"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g229"
+label = "g229"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g230"
+label = "g230"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g231"
+label = "g231"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g232"
+label = "g232"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g233"
+label = "g233"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g234"
+label = "g234"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g235"
+label = "g235"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g236"
+label = "g236"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g237"
+label = "g237"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g238"
+label = "g238"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g239"
+label = "g239"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g240"
+label = "g240"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g241"
+label = "g241"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g242"
+label = "g242"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g243"
+label = "g243"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g244"
+label = "g244"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g245"
+label = "g245"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g246"
+label = "g246"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g247"
+label = "g247"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g248"
+label = "g248"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g249"
+label = "g249"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g250"
+label = "g250"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g251"
+label = "g251"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g252"
+label = "g252"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g253"
+label = "g253"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g254"
+label = "g254"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g255"
+label = "g255"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g256"
+label = "g256"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g257"
+label = "g257"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g258"
+label = "g258"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g259"
+label = "g259"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g260"
+label = "g260"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g261"
+label = "g261"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g262"
+label = "g262"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g263"
+label = "g263"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g264"
+label = "g264"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g265"
+label = "g265"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g266"
+label = "g266"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g267"
+label = "g267"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g268"
+label = "g268"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g269"
+label = "g269"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g270"
+label = "g270"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g271"
+label = "g271"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g272"
+label = "g272"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g273"
+label = "g273"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g274"
+label = "g274"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g275"
+label = "g275"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g276"
+label = "g276"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g277"
+label = "g277"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g278"
+label = "g278"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g279"
+label = "g279"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g280"
+label = "g280"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g281"
+label = "g281"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g282"
+label = "g282"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g283"
+label = "g283"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g284"
+label = "g284"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g285"
+label = "g285"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g286"
+label = "g286"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g287"
+label = "g287"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g288"
+label = "g288"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g289"
+label = "g289"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g290"
+label = "g290"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g291"
+label = "g291"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g292"
+label = "g292"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g293"
+label = "g293"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g294"
+label = "g294"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g295"
+label = "g295"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g296"
+label = "g296"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g297"
+label = "g297"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g298"
+label = "g298"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g299"
+label = "g299"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g300"
+label = "g300"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g301"
+label = "g301"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g302"
+label = "g302"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g303"
+label = "g303"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g304"
+label = "g304"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g305"
+label = "g305"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g306"
+label = "g306"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g307"
+label = "g307"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g308"
+label = "g308"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g309"
+label = "g309"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g310"
+label = "g310"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g311"
+label = "g311"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g312"
+label = "g312"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g313"
+label = "g313"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g314"
+label = "g314"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g315"
+label = "g315"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g316"
+label = "g316"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g317"
+label = "g317"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g318"
+label = "g318"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g319"
+label = "g319"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g320"
+label = "g320"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g321"
+label = "g321"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g322"
+label = "g322"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g323"
+label = "g323"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g324"
+label = "g324"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g325"
+label = "g325"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g326"
+label = "g326"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g327"
+label = "g327"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g328"
+label = "g328"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g329"
+label = "g329"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g330"
+label = "g330"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g331"
+label = "g331"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g332"
+label = "g332"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g333"
+label = "g333"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g334"
+label = "g334"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g335"
+label = "g335"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g336"
+label = "g336"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g337"
+label = "g337"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g338"
+label = "g338"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g339"
+label = "g339"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g340"
+label = "g340"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g341"
+label = "g341"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g342"
+label = "g342"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g343"
+label = "g343"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g344"
+label = "g344"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g345"
+label = "g345"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g346"
+label = "g346"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g347"
+label = "g347"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g348"
+label = "g348"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g349"
+label = "g349"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g350"
+label = "g350"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g351"
+label = "g351"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g352"
+label = "g352"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g353"
+label = "g353"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g354"
+label = "g354"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g355"
+label = "g355"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g356"
+label = "g356"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g357"
+label = "g357"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g358"
+label = "g358"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g359"
+label = "g359"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g360"
+label = "g360"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g361"
+label = "g361"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g362"
+label = "g362"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g363"
+label = "g363"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g364"
+label = "g364"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g365"
+label = "g365"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g366"
+label = "g366"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g367"
+label = "g367"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g368"
+label = "g368"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g369"
+label = "g369"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g370"
+label = "g370"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g371"
+label = "g371"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g372"
+label = "g372"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g373"
+label = "g373"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g374"
+label = "g374"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g375"
+label = "g375"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g376"
+label = "g376"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g377"
+label = "g377"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g378"
+label = "g378"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g379"
+label = "g379"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g380"
+label = "g380"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g381"
+label = "g381"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g382"
+label = "g382"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
+
+[[param]]
+key = "g383"
+label = "g383"
+group = "Mask"
+type = "int"
+min = 0
+max = 16777215
+step = 1
+default = 0
 
 [[param]]
 key = "lamp_count"

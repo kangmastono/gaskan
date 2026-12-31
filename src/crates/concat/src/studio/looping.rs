@@ -22,8 +22,15 @@ pub const VISUAL_ID: &str = "gaskan.visual";
 /// The package the Overlay section lays down.
 pub const OVERLAY_ID: &str = "gaskan.overlay";
 
-/// How many mask shapes the package's parameters hold.
-const MAX_SHAPES: usize = 24;
+/// The painted mask is a grid over the picture, 24 cells to a parameter
+/// word, so any number of strokes fits.
+const COLS: usize = 128;
+const ROWS: usize = 72;
+const WORDS: usize = COLS * ROWS / 24;
+/// How many separate eyes the blink finds in a mask.
+const MAX_EYES: usize = 4;
+/// Shapes an older project may hold, read once into the grid.
+const OLD_SHAPES: usize = 64;
 /// How many lamp points the package's parameters hold.
 const MAX_LAMPS: usize = 24;
 /// How many objects one clip can move, each its own loop effect.
@@ -43,11 +50,212 @@ pub struct LoopShape {
     pub h: f64,
 }
 
+/// The painted area: empty while nothing has been painted, which means
+/// the whole picture.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct LoopMask(Vec<u32>);
+
+/// The middle of a cell, in percents of the picture.
+fn cell_at(col: usize, row: usize) -> (f64, f64) {
+    (
+        (col as f64 + 0.5) * 100.0 / COLS as f64,
+        (row as f64 + 0.5) * 100.0 / ROWS as f64,
+    )
+}
+
+impl LoopMask {
+    pub fn is_none(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    fn get(&self, col: usize, row: usize) -> bool {
+        let at = row * COLS + col;
+        self.0
+            .get(at / 24)
+            .is_some_and(|word| word >> (at % 24) & 1 == 1)
+    }
+
+    fn set(&mut self, col: usize, row: usize, on: bool) {
+        if self.0.is_empty() {
+            self.0 = vec![0; WORDS];
+        }
+        let at = row * COLS + col;
+        if on {
+            self.0[at / 24] |= 1 << (at % 24);
+        } else {
+            self.0[at / 24] &= !(1 << (at % 24));
+        }
+    }
+
+    /// Paints or erases every cell whose middle `inside` accepts.
+    fn fill(&mut self, on: bool, inside: impl Fn((f64, f64)) -> bool) {
+        for row in 0..ROWS {
+            for col in 0..COLS {
+                if inside(cell_at(col, row)) {
+                    self.set(col, row, on);
+                }
+            }
+        }
+    }
+
+    fn add_shape(&mut self, shape: &LoopShape) {
+        let (rx, ry) = ((shape.w / 2.0).max(0.4), (shape.h / 2.0).max(0.7));
+        let ellipse = matches!(shape.kind, 1 | 3);
+        self.fill(matches!(shape.kind, 1 | 2), |p| {
+            let (x, y) = ((p.0 - shape.x) / rx, (p.1 - shape.y) / ry);
+            if ellipse {
+                x * x + y * y <= 1.0
+            } else {
+                x.abs() <= 1.0 && y.abs() <= 1.0
+            }
+        });
+    }
+
+    /// The closed outline, even-odd, so it follows any drawn shape.
+    fn add_polygon(&mut self, points: &[(f64, f64)]) {
+        self.fill(true, |p| {
+            let mut inside = false;
+            for i in 0..points.len() {
+                let (a, b) = (points[i], points[(i + 1) % points.len()]);
+                if (a.1 <= p.1) != (b.1 <= p.1)
+                    && p.0 < a.0 + (p.1 - a.1) / (b.1 - a.1) * (b.0 - a.0)
+                {
+                    inside = !inside;
+                }
+            }
+            inside
+        });
+    }
+
+    /// The same area moved by `(dx, dy)` percents, in whole cells.
+    fn shifted(&self, dx: f64, dy: f64) -> Self {
+        if self.is_none() {
+            return Self::default();
+        }
+        let dc = (dx * COLS as f64 / 100.0).round() as isize;
+        let dr = (dy * ROWS as f64 / 100.0).round() as isize;
+        let mut moved = Self(vec![0; WORDS]);
+        for row in 0..ROWS {
+            for col in 0..COLS {
+                let (c, r) = (col as isize + dc, row as isize + dr);
+                if self.get(col, row)
+                    && (0..COLS as isize).contains(&c)
+                    && (0..ROWS as isize).contains(&r)
+                {
+                    moved.set(c as usize, r as usize, true);
+                }
+            }
+        }
+        moved
+    }
+
+    /// Each separate painted patch as `(x, y, w, h)`, largest first.
+    fn patches(&self) -> Vec<[f64; 4]> {
+        let mut seen = vec![false; COLS * ROWS];
+        let mut found: Vec<(usize, [f64; 4])> = Vec::new();
+        for start in 0..COLS * ROWS {
+            if seen[start] || !self.get(start % COLS, start / COLS) {
+                continue;
+            }
+            seen[start] = true;
+            let mut stack = vec![start];
+            let (mut c0, mut c1, mut r0, mut r1, mut count) = (COLS, 0, ROWS, 0, 0);
+            while let Some(at) = stack.pop() {
+                let (col, row) = (at % COLS, at / COLS);
+                (c0, c1) = (c0.min(col), c1.max(col));
+                (r0, r1) = (r0.min(row), r1.max(row));
+                count += 1;
+                let near = [
+                    (col > 0).then(|| at - 1),
+                    (col + 1 < COLS).then(|| at + 1),
+                    (row > 0).then(|| at - COLS),
+                    (row + 1 < ROWS).then(|| at + COLS),
+                ];
+                for next in near.into_iter().flatten() {
+                    if !seen[next] && self.get(next % COLS, next / COLS) {
+                        seen[next] = true;
+                        stack.push(next);
+                    }
+                }
+            }
+            let w = (c1 - c0 + 1) as f64 * 100.0 / COLS as f64;
+            let h = (r1 - r0 + 1) as f64 * 100.0 / ROWS as f64;
+            let x = c0 as f64 * 100.0 / COLS as f64 + w / 2.0;
+            let y = r0 as f64 * 100.0 / ROWS as f64 + h / 2.0;
+            found.push((count, [x, y, w, h]));
+        }
+        found.sort_by(|a, b| b.0.cmp(&a.0));
+        found.into_iter().map(|(_, patch)| patch).collect()
+    }
+
+    /// The rectangle round everything painted, as `(x, y, w, h)`.
+    fn bounds(&self) -> Option<[f64; 4]> {
+        self.patches().into_iter().reduce(|a, b| {
+            let left = (a[0] - a[2] / 2.0).min(b[0] - b[2] / 2.0);
+            let right = (a[0] + a[2] / 2.0).max(b[0] + b[2] / 2.0);
+            let top = (a[1] - a[3] / 2.0).min(b[1] - b[3] / 2.0);
+            let bottom = (a[1] + a[3] / 2.0).max(b[1] + b[3] / 2.0);
+            [
+                (left + right) / 2.0,
+                (top + bottom) / 2.0,
+                right - left,
+                bottom - top,
+            ]
+        })
+    }
+
+    /// Rectangles covering the painted cells, for drawing: runs along a
+    /// row, joined downward where the next row repeats them.
+    fn rects(&self) -> Vec<LoopShape> {
+        let mut open: Vec<(usize, usize, usize)> = Vec::new();
+        let mut done = Vec::new();
+        for row in 0..=ROWS {
+            let mut runs = Vec::new();
+            let mut col = 0;
+            while row < ROWS && col < COLS {
+                if self.get(col, row) {
+                    let from = col;
+                    while col < COLS && self.get(col, row) {
+                        col += 1;
+                    }
+                    runs.push((from, col));
+                }
+                col += 1;
+            }
+            open.retain(|&(from, to, top)| {
+                let goes_on = runs.contains(&(from, to));
+                if !goes_on {
+                    done.push((from, to, top, row));
+                }
+                goes_on
+            });
+            for (from, to) in runs {
+                if !open.iter().any(|o| (o.0, o.1) == (from, to)) {
+                    open.push((from, to, row));
+                }
+            }
+        }
+        done.into_iter()
+            .map(|(from, to, top, bottom)| {
+                let w = (to - from) as f64 * 100.0 / COLS as f64;
+                let h = (bottom - top) as f64 * 100.0 / ROWS as f64;
+                LoopShape {
+                    kind: 2,
+                    x: from as f64 * 100.0 / COLS as f64 + w / 2.0,
+                    y: top as f64 * 100.0 / ROWS as f64 + h / 2.0,
+                    w,
+                    h,
+                }
+            })
+            .collect()
+    }
+}
+
 /// The geometry the Mask Objek tools edit: shapes, lamp points, the
 /// anchor (yellow) and up to twelve hold points (orange).
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct LoopGeometry {
-    pub shapes: Vec<LoopShape>,
+    pub mask: LoopMask,
     pub lamps: Vec<(f64, f64)>,
     pub anchor: (f64, f64),
     pub holds: Vec<(f64, f64)>,
@@ -173,7 +381,7 @@ impl Default for LoopState {
             active: false,
             tool: 6,
             geometry: LoopGeometry {
-                shapes: Vec::new(),
+                mask: LoopMask::default(),
                 lamps: Vec::new(),
                 anchor: (50.0, 100.0),
                 holds: Vec::new(),
@@ -256,7 +464,7 @@ impl Studio {
             .into_iter()
             .map(|(geometry, mut settings)| {
                 // An object waiting for its mask was written still.
-                if many && geometry.shapes.is_empty() && settings.strength == 0.0 {
+                if many && geometry.mask.is_none() && settings.strength == 0.0 {
                     settings.strength = LoopSettings::default().strength;
                 }
                 LoopObject::new(geometry, settings)
@@ -363,18 +571,8 @@ impl Studio {
     /// 4 tengah.
     pub fn loop_anchor_preset(&mut self, preset: i32) {
         let geometry = &self.loop_state.geometry;
-        let (cx, cy) = geometry
-            .shapes
-            .iter()
-            .find(|shape| matches!(shape.kind, 1 | 2))
-            .map(|shape| (shape.x, shape.y))
-            .unwrap_or((50.0, 50.0));
-        let (w, h) = geometry
-            .shapes
-            .iter()
-            .find(|shape| matches!(shape.kind, 1 | 2))
-            .map(|shape| (shape.w / 2.0, shape.h / 2.0))
-            .unwrap_or((25.0, 25.0));
+        let [cx, cy, bw, bh] = geometry.mask.bounds().unwrap_or([50.0, 50.0, 50.0, 50.0]);
+        let (w, h) = (bw / 2.0, bh / 2.0);
         self.loop_push_undo();
         self.loop_state.geometry.anchor = match preset {
             1 => (cx, clamp_pct(cy - h)),
@@ -572,13 +770,22 @@ impl Studio {
                     return;
                 }
                 *moved = true;
-                let delta = (point.0 - last.0, point.1 - last.1);
-                *last = point;
+                let mut delta = (point.0 - last.0, point.1 - last.1);
                 let geometry = &mut self.loop_state.geometry;
-                for shape in &mut geometry.shapes {
-                    shape.x = clamp_pct(shape.x + delta.0);
-                    shape.y = clamp_pct(shape.y + delta.1);
+                if !geometry.mask.is_none() {
+                    // The mask moves in whole cells; the points go with it,
+                    // and what is left over waits for the next drag event.
+                    let cell = (100.0 / COLS as f64, 100.0 / ROWS as f64);
+                    delta = (
+                        (delta.0 / cell.0).trunc() * cell.0,
+                        (delta.1 / cell.1).trunc() * cell.1,
+                    );
+                    if delta == (0.0, 0.0) {
+                        return;
+                    }
+                    geometry.mask = geometry.mask.shifted(delta.0, delta.1);
                 }
+                *last = (last.0 + delta.0, last.1 + delta.1);
                 for lamp in &mut geometry.lamps {
                     lamp.0 = clamp_pct(lamp.0 + delta.0);
                     lamp.1 = clamp_pct(lamp.1 + delta.1);
@@ -622,24 +829,15 @@ impl Studio {
                 if points.len() < 3 {
                     return;
                 }
-                let room = MAX_SHAPES.saturating_sub(self.loop_state.geometry.shapes.len());
-                if room == 0 {
-                    self.notify(&t("loop.maskFull"), true);
-                    return;
-                }
-                // Laso follows the drawn outline, as horizontal strips.
-                // Seleksi otomatis stays one ellipse around the outline:
-                // there is no colour separation yet.
-                let shapes = if self.loop_state.tool == 2 {
-                    outline_strips(&points, room.min(12))
-                } else {
-                    vec![fitted_ellipse(&points)]
-                };
-                if shapes.is_empty() {
-                    return;
-                }
+                // Laso follows the drawn outline. Seleksi otomatis stays one
+                // ellipse around it: there is no colour separation yet.
                 self.loop_push_undo();
-                self.loop_state.geometry.shapes.extend(shapes);
+                if self.loop_state.tool == 2 {
+                    self.loop_state.geometry.mask.add_polygon(&points);
+                } else {
+                    let ellipse = fitted_ellipse(&points);
+                    self.loop_state.geometry.mask.add_shape(&ellipse);
+                }
                 self.loop_write();
             }
             LoopDrag::Stroke { points, erase } => {
@@ -690,25 +888,21 @@ impl Studio {
         }
         // With no mask painted, erasing a point must not also punch a
         // hole in the whole-picture mask.
-        let painted = geometry.shapes.iter().any(|s| matches!(s.kind, 1 | 2));
-        let mut full = false;
-        if !erase || painted || !removed {
-            let room = MAX_SHAPES.saturating_sub(geometry.shapes.len());
-            let length: f64 = points.windows(2).map(|p| dist(p[0], p[1])).sum();
-            let wanted = (length / (brush * 0.6).max(1.0)).ceil() as usize + 1;
-            full = room == 0;
-            for at in resample(points, wanted.min(room)) {
-                geometry.shapes.push(LoopShape {
-                    kind: if erase { 3 } else { 1 },
-                    x: at.0,
-                    y: at.1,
-                    w: brush,
-                    h: tall,
-                });
+        if !erase || !geometry.mask.is_none() || !removed {
+            if erase && geometry.mask.is_none() {
+                geometry.mask.fill(true, |_| true);
             }
-        }
-        if full {
-            self.notify(&t("loop.maskFull"), true);
+            // Distances in percents of the width, so a dab is round.
+            let squash = brush / tall.max(1e-6);
+            let path: Vec<(f64, f64)> = points.iter().map(|p| (p.0, p.1 * squash)).collect();
+            let radius = (brush / 2.0).max(0.8);
+            geometry.mask.fill(!erase, |p| {
+                let p = (p.0, p.1 * squash);
+                path.iter().any(|at| dist(*at, p) <= radius)
+                    || path
+                        .windows(2)
+                        .any(|pair| segment_dist(p, pair[0], pair[1]) <= radius)
+            });
         }
         if self.loop_state.geometry != before {
             self.loop_state.undo.push(before);
@@ -731,11 +925,7 @@ impl Studio {
     }
 
     fn loop_add_shape(&mut self, shape: LoopShape) {
-        if self.loop_state.geometry.shapes.len() >= MAX_SHAPES {
-            self.notify(&t("loop.maskFull"), true);
-            return;
-        }
-        self.loop_state.geometry.shapes.push(shape);
+        self.loop_state.geometry.mask.add_shape(&shape);
     }
 
     /// The page's buttons, by name.
@@ -793,7 +983,7 @@ impl Studio {
             }
             "clear" => {
                 self.loop_push_undo();
-                self.loop_state.geometry.shapes.clear();
+                self.loop_state.geometry.mask = LoopMask::default();
                 self.loop_state.geometry.lamps.clear();
                 self.loop_state.geometry.holds.clear();
                 self.loop_state.geometry.anchor = (50.0, 100.0);
@@ -876,7 +1066,7 @@ impl Studio {
         // picture, the other objects too: it stays still until painted.
         if objects.len() > 1 {
             for (geometry, settings) in &mut objects {
-                if geometry.shapes.is_empty() {
+                if geometry.mask.is_none() {
                     settings.strength = 0.0;
                 }
             }
@@ -990,15 +1180,27 @@ impl Studio {
             return String::new();
         }
         let mut path = String::new();
-        for shape in &self.loop_state.geometry.shapes {
-            if matches!(shape.kind, 3 | 4) {
-                continue;
-            }
-            path.push_str(&shape_path(&self.loop_shape_on_stage(shape)));
+        for shape in self.loop_state.geometry.mask.rects() {
+            path.push_str(&shape_path(&self.loop_shape_on_stage(&shape)));
         }
         // The gesture in flight, so the area is seen while it is drawn.
         match &self.loop_state.drag {
-            Some(LoopDrag::Outline { points }) | Some(LoopDrag::Stroke { points, .. }) => {
+            Some(LoopDrag::Stroke {
+                points,
+                erase: false,
+            }) => {
+                let tall = self.loop_state.brush * self.loop_picture_aspect();
+                for at in points {
+                    path.push_str(&shape_path(&self.loop_shape_on_stage(&LoopShape {
+                        kind: 1,
+                        x: at.0,
+                        y: at.1,
+                        w: self.loop_state.brush,
+                        h: tall,
+                    })));
+                }
+            }
+            Some(LoopDrag::Outline { points }) => {
                 if points.len() > 1 {
                     let first = self.loop_to_stage(points[0]);
                     path.push_str(&format!("M {:.0} {:.0} ", first.0 * 10.0, first.1 * 10.0));
@@ -1055,12 +1257,27 @@ impl Studio {
         if !self.loop_state.active || !self.loop_state.show_mask || self.loop_state.previewing {
             return String::new();
         }
-        self.loop_state
-            .geometry
-            .shapes
+        // The eraser's stroke while it is drawn; what it took is simply
+        // gone from the blue.
+        let Some(LoopDrag::Stroke {
+            points,
+            erase: true,
+        }) = &self.loop_state.drag
+        else {
+            return String::new();
+        };
+        let tall = self.loop_state.brush * self.loop_picture_aspect();
+        points
             .iter()
-            .filter(|shape| matches!(shape.kind, 3 | 4))
-            .map(|shape| shape_path(&self.loop_shape_on_stage(shape)))
+            .map(|at| {
+                shape_path(&self.loop_shape_on_stage(&LoopShape {
+                    kind: 1,
+                    x: at.0,
+                    y: at.1,
+                    w: self.loop_state.brush,
+                    h: tall,
+                }))
+            })
             .collect()
     }
 
@@ -1121,75 +1338,6 @@ fn fitted_ellipse(points: &[(f64, f64)]) -> LoopShape {
         w: (max_x - min_x).max(4.0),
         h: (max_y - min_y).max(4.0),
     }
-}
-
-/// A closed outline filled with up to `count` boxes, one per
-/// horizontal band, each as wide as the outline is at the band's middle.
-/// A band crossed twice (a U shape) gets one box for each part.
-fn outline_strips(points: &[(f64, f64)], count: usize) -> Vec<LoopShape> {
-    let top = points.iter().map(|p| p.1).fold(100.0_f64, f64::min);
-    let bottom = points.iter().map(|p| p.1).fold(0.0_f64, f64::max);
-    let tall = (bottom - top) / count.max(1) as f64;
-    let mut shapes = Vec::new();
-    if tall <= 0.0 {
-        return shapes;
-    }
-    for band in 0..count {
-        let y = top + (band as f64 + 0.5) * tall;
-        let mut crossings: Vec<f64> = (0..points.len())
-            .filter_map(|i| {
-                let (a, b) = (points[i], points[(i + 1) % points.len()]);
-                ((a.1 <= y) != (b.1 <= y)).then(|| a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0))
-            })
-            .collect();
-        crossings.sort_by(f64::total_cmp);
-        for pair in crossings.chunks_exact(2) {
-            if shapes.len() < count && pair[1] > pair[0] {
-                shapes.push(LoopShape {
-                    kind: 2,
-                    x: (pair[0] + pair[1]) / 2.0,
-                    y,
-                    w: pair[1] - pair[0],
-                    h: tall,
-                });
-            }
-        }
-    }
-    shapes
-}
-
-/// `count` points spread evenly along a stroke.
-fn resample(points: &[(f64, f64)], count: usize) -> Vec<(f64, f64)> {
-    if points.is_empty() || count == 0 {
-        return Vec::new();
-    }
-    if points.len() == 1 {
-        return vec![points[0]];
-    }
-    let mut lengths = vec![0.0];
-    for pair in points.windows(2) {
-        lengths.push(lengths.last().unwrap() + dist(pair[0], pair[1]));
-    }
-    let total = *lengths.last().unwrap();
-    (0..count)
-        .map(|i| {
-            let at = if count == 1 {
-                total / 2.0
-            } else {
-                total * i as f64 / (count - 1) as f64
-            };
-            let segment = lengths
-                .windows(2)
-                .position(|pair| at <= pair[1])
-                .unwrap_or(lengths.len() - 2);
-            let span = (lengths[segment + 1] - lengths[segment]).max(1e-9);
-            let t = ((at - lengths[segment]) / span).clamp(0.0, 1.0);
-            (
-                points[segment].0 + (points[segment + 1].0 - points[segment].0) * t,
-                points[segment].1 + (points[segment + 1].1 - points[segment].1) * t,
-            )
-        })
-        .collect()
 }
 
 fn shape_path(shape: &LoopShape) -> String {
@@ -1280,17 +1428,32 @@ fn param(effect: &Effect, key: &str, fallback: f64) -> f64 {
 
 /// The working copy out of a loop effect's parameters.
 fn read_loop(effect: &Effect) -> (LoopGeometry, LoopSettings) {
-    let mut shapes = Vec::new();
-    for i in 0..MAX_SHAPES {
-        let kind = param(effect, &format!("m{i}_kind"), 0.0).round() as i32;
-        if kind != 0 {
-            shapes.push(LoopShape {
-                kind,
-                x: param(effect, &format!("m{i}_x"), 50.0),
-                y: param(effect, &format!("m{i}_y"), 50.0),
-                w: param(effect, &format!("m{i}_w"), 40.0),
-                h: param(effect, &format!("m{i}_h"), 40.0),
-            });
+    let mut mask = LoopMask::default();
+    if param(effect, "mask_on", 0.0) > 0.5 {
+        mask.0 = (0..WORDS)
+            .map(|i| param(effect, &format!("g{i}"), 0.0) as u32)
+            .collect();
+    } else if param(effect, "mask_v", 0.0) < 0.5 {
+        // A project from before the painted mask: paint its shapes.
+        let shapes: Vec<LoopShape> = (0..OLD_SHAPES)
+            .filter_map(|i| {
+                let kind = param(effect, &format!("m{i}_kind"), 0.0).round() as i32;
+                (kind != 0).then(|| LoopShape {
+                    kind,
+                    x: param(effect, &format!("m{i}_x"), 50.0),
+                    y: param(effect, &format!("m{i}_y"), 50.0),
+                    w: param(effect, &format!("m{i}_w"), 40.0),
+                    h: param(effect, &format!("m{i}_h"), 40.0),
+                })
+            })
+            .collect();
+        if !shapes.is_empty() {
+            if !shapes.iter().any(|shape| matches!(shape.kind, 1 | 2)) {
+                mask.fill(true, |_| true);
+            }
+            for shape in &shapes {
+                mask.add_shape(shape);
+            }
         }
     }
     let lamp_count = (param(effect, "lamp_count", 0.0).round() as usize).min(MAX_LAMPS);
@@ -1313,7 +1476,7 @@ fn read_loop(effect: &Effect) -> (LoopGeometry, LoopSettings) {
         .collect();
     (
         LoopGeometry {
-            shapes,
+            mask,
             lamps,
             anchor: (
                 param(effect, "anchor_x", 50.0),
@@ -1345,17 +1508,25 @@ fn write_loop(effect: &mut Effect, geometry: &LoopGeometry, settings: &LoopSetti
     set(effect, "feather".into(), settings.feather);
     set(effect, "anchor_x".into(), geometry.anchor.0);
     set(effect, "anchor_y".into(), geometry.anchor.1);
-    for i in 0..MAX_SHAPES {
-        match geometry.shapes.get(i) {
-            Some(shape) => {
-                set(effect, format!("m{i}_kind"), f64::from(shape.kind));
-                set(effect, format!("m{i}_x"), shape.x);
-                set(effect, format!("m{i}_y"), shape.y);
-                set(effect, format!("m{i}_w"), shape.w);
-                set(effect, format!("m{i}_h"), shape.h);
-            }
-            None => set(effect, format!("m{i}_kind"), 0.0),
+    let patches = geometry.mask.patches();
+    let [cx, cy, _, _] = geometry.mask.bounds().unwrap_or([50.0, 50.0, 0.0, 0.0]);
+    set(effect, "mask_v".into(), 1.0);
+    set(
+        effect,
+        "mask_on".into(),
+        f64::from(u8::from(!geometry.mask.is_none())),
+    );
+    set(effect, "mask_cx".into(), cx);
+    set(effect, "mask_cy".into(), cy);
+    for i in 0..MAX_EYES {
+        let [x, y, w, h] = patches.get(i).copied().unwrap_or([0.0; 4]);
+        for (key, value) in [("x", x), ("y", y), ("w", w), ("h", h)] {
+            set(effect, format!("eye{i}_{key}"), value);
         }
+    }
+    for i in 0..WORDS {
+        let word = geometry.mask.0.get(i).copied().unwrap_or(0);
+        set(effect, format!("g{i}"), f64::from(word));
     }
     set(
         effect,
