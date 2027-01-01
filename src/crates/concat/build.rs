@@ -115,8 +115,8 @@ fn main() {
         // build, where the default would be the crate's lower-case name.
         winresource::WindowsResource::new()
             .set_icon(icon)
-            .set("ProductName", "GASKAN")
-            .set("FileDescription", "GASKAN")
+            .set("ProductName", "Gas-kan")
+            .set("FileDescription", "Gas-kan")
             .set(
                 "LegalCopyright",
                 "Copyright 2026 Jareer Abdullah and contributors; GASKAN is based on Concat, AGPL-3.0-or-later",

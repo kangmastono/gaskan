@@ -2095,459 +2095,6 @@ component NewsCard inherits Pressable {
 
 // ── the screen ───────────────────────────────────────────────────────────
 
-// The wide page: a desk's window, from 680px across to a 4K screen.
-//
-// Two panels on the window's ground, the shape a creative tool's home has:
-//
-// - a sidebar that stays put: the verbs at its head - New project, Open
-//   project and, where CapCut has drafts here, Import - then what is new in
-//   this version, and the page's links as a column of lines at its foot;
-// - the projects, in a panel of their own that takes every pixel the
-//   sidebar leaves and scrolls by itself, so the verbs and the links never
-//   leave the screen however many projects there are.
-component WideHome inherits Rectangle {
-    in property <[RecentProjectData]> recents;
-    in property <int> recents-total;
-    in property <string> query;
-    in property <int> sort;
-    in property <bool> busy;
-    in property <string> version;
-    /// CapCut has drafts on this machine, which can come in as projects.
-    in property <bool> capcut;
-    /// The new-project sheet's aspect index (see ASPECTS in Rust), so the
-    /// home page's ratio row starts where the sheet last left it.
-    in property <int> aspect;
-
-    callback compose();
-    /// Compose with an aspect index picked on the home page: the sheet
-    /// opens already wearing that frame.
-    callback compose-aspect(index: int);
-    callback open();
-    callback import-capcut();
-    callback open-recent(path: string);
-    callback forget-recent(path: string);
-    callback reveal-recent(path: string);
-    callback search-edited(query: string);
-    callback sort-changed(sort: int);
-    callback link(name: string);
-
-    /// The ratio picked on this page: 0 is 16:9, 1 is 9:16, the same
-    /// indices the sheet's ladder uses.
-    property <int> chosen-aspect: root.aspect;
-
-    /// Between the panels, and between them and the window's edges.
-    property <length> gutter: 12px;
-    /// The title strip is the margin above; the panels start just under it.
-    property <length> top: 4px;
-    property <length> panel-h: root.height - root.top - root.gutter;
-    property <length> side-w: root.width >= 1180px ? 248px : 216px;
-    /// The margin the projects keep from their panel's edges.
-    property <length> inset: Math.max(20px, Math.min(36px, main.width / 28));
-    property <bool> searchable: root.recents-total > 8;
-    property <length> greeting-size: Math.max(26px, Math.min(32px, main.width / 34));
-    /// No room for the greeting and the tools on one row.
-    property <bool> stacked: main.width < 820px;
-
-    // ── the sidebar ──────────────────────────────────────────────────
-    side := Rectangle {
-        x: root.gutter;
-        y: root.top;
-        width: root.side-w;
-        height: root.panel-h;
-        border-radius: 18px;
-        background: Theme.launch-panel;
-
-        VerticalLayout {
-            padding: 18px;
-            spacing: 8px;
-
-            BrandHead { }
-
-            Rectangle { height: 26px; }
-
-            NavRow {
-                glyph: Glyph.plus;
-                title: "Create Project";
-                selected: true;
-                enabled: !root.busy;
-                clicked => { root.compose-aspect(root.chosen-aspect); }
-            }
-
-            // No cloud or hub service stands behind these two yet: they
-            // hold the reference page's shape and do nothing when
-            // pressed, rather than pretending.
-            NavRow {
-                glyph: Glyph.import;
-                title: "Gaskan Cloud";
-            }
-
-            NavRow {
-                glyph: Glyph.sparkle;
-                title: "Creator Hub";
-                dot: true;
-            }
-
-            // The toolbox is the keyboard shortcuts page in Settings:
-            // a real page, reached by the link name Rust knows.
-            NavRow {
-                glyph: Glyph.settings;
-                title: "Toolbox";
-                enabled: !root.busy;
-                clicked => { root.link("shortcuts"); }
-            }
-
-            if root.capcut: NavRow {
-                glyph: Glyph.import;
-                title: I18n.t("start.importCapcut");
-                enabled: !root.busy;
-                clicked => { root.import-capcut(); }
-            }
-
-            Rectangle { vertical-stretch: 1; }
-
-            // The account-style card at the sidebar's foot, as the
-            // reference page signs its own: a grey rounded card, a
-            // circular avatar silhouette drawn here, the name and a
-            // small credit under it. There is no account system behind
-            // it and it does not pretend otherwise: it is a name card,
-            // not a login.
-            Rectangle {
-                height: 64px;
-                border-radius: 12px;
-                background: Theme.launch-raised;
-                clip: true;
-
-                HorizontalLayout {
-                    padding-left: 12px;
-                    padding-right: 12px;
-                    spacing: 11px;
-
-                    VerticalLayout {
-                        alignment: center;
-
-                        // The silhouette: a head and shoulders in a disc.
-                        Rectangle {
-                            width: 42px;
-                            height: 42px;
-                            border-radius: self.width / 2;
-                            background: #3a3f47;
-                            clip: true;
-
-                            Rectangle {
-                                x: (parent.width - self.width) / 2;
-                                y: 8px;
-                                width: 15px;
-                                height: 15px;
-                                border-radius: self.width / 2;
-                                background: #14171c;
-                            }
-
-                            Rectangle {
-                                x: (parent.width - self.width) / 2;
-                                y: 26px;
-                                width: 26px;
-                                height: 22px;
-                                border-radius: 13px;
-                                background: #14171c;
-                            }
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 1px;
-
-                        Text {
-                            text: "Kangtono";
-                            color: Theme.fg;
-                            font-size: Theme.fs-xl;
-                            font-weight: Theme.weight-title;
-                            overflow: elide;
-                        }
-
-                        Text {
-                            text: "by kangtono";
-                            color: Theme.fg-muted;
-                            font-size: Theme.fs-sm;
-                            overflow: elide;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // ── the projects ─────────────────────────────────────────────────
-    main := Rectangle {
-        x: side.x + side.width + root.gutter;
-        y: root.top;
-        width: root.width - self.x - root.gutter;
-        height: root.panel-h;
-        border-radius: 18px;
-        background: Theme.launch-panel;
-        clip: true;
-
-        flick := Flickable {
-            content-width: self.width;
-            content-height: Math.max(self.height, body.preferred-height);
-            interactive: body.preferred-height > self.height;
-
-            body := VerticalLayout {
-                x: 0;
-                y: 0;
-                width: flick.width;
-                height: self.preferred-height;
-                padding: root.inset;
-                padding-top: root.inset + 2px;
-                alignment: start;
-
-                // ── the head ─────────────────────────────────────────
-                // The aspect ratio the next project will wear, and Open
-                // Project at the row's end.
-                HorizontalLayout {
-                    height: 40px;
-                    spacing: 10px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        Text {
-                            text: "Aspect ratio";
-                            color: Theme.fg-muted;
-                            font-size: Theme.fs-lg;
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        AspectChip {
-                            title: "16:9";
-                            ratio: 16 / 9;
-                            selected: root.chosen-aspect == 0;
-                            enabled: !root.busy;
-                            clicked => { root.chosen-aspect = 0; }
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        AspectChip {
-                            title: "9:16";
-                            ratio: 9 / 16;
-                            selected: root.chosen-aspect == 1;
-                            enabled: !root.busy;
-                            clicked => { root.chosen-aspect = 1; }
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        // Every other shape lives on the sheet's ladder:
-                        // More opens the sheet, where they all are.
-                        AspectChip {
-                            title: "More";
-                            ratio: 0;
-                            selected: root.chosen-aspect > 1;
-                            enabled: !root.busy;
-                            clicked => { root.compose-aspect(root.chosen-aspect); }
-                        }
-                    }
-
-                    Rectangle { horizontal-stretch: 1; }
-
-                    VerticalLayout {
-                        alignment: center;
-                        PillButton {
-                            glyph: Glyph.folder;
-                            label: I18n.t("start.openProject");
-                            enabled: !root.busy;
-                            clicked => { root.open(); }
-                        }
-                    }
-                }
-
-                Rectangle { height: 18px; }
-
-                // The two cards: New Project in gradient, auto captions
-                // beside it. On a panel too narrow for both, they stack.
-                if !root.stacked: HorizontalLayout {
-                    height: 238px;
-                    spacing: 14px;
-
-                    NewProjectCard {
-                        horizontal-stretch: 3;
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-
-                    CaptionsCard {
-                        horizontal-stretch: 2;
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-                }
-
-                if root.stacked: VerticalLayout {
-                    spacing: 14px;
-
-                    NewProjectCard {
-                        height: 190px;
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-
-                    CaptionsCard {
-                        height: 190px;
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-                }
-
-                Rectangle { height: 14px; }
-
-                // The tool tiles. Audio and Image start a project, which
-                // is where media is brought in; the two Smart tiles hold
-                // the reference page's shape — no such AI stands behind
-                // them yet, so they start a project too rather than
-                // pretending; the dots tile opens the sheet, where every
-                // shape and rate is.
-                HorizontalLayout {
-                    spacing: 12px;
-
-                    ToolTile {
-                        horizontal-stretch: 1;
-                        glyph: Glyph.music;
-                        title: "Audio to Video";
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-
-                    ToolTile {
-                        horizontal-stretch: 1;
-                        glyph: Glyph.film;
-                        title: "Smart Short Clips";
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-
-                    ToolTile {
-                        horizontal-stretch: 1;
-                        glyph: Glyph.razor;
-                        title: "Smart Scene Cut";
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-
-                    ToolTile {
-                        horizontal-stretch: 1;
-                        glyph: Glyph.image;
-                        title: "Image to Video";
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-
-                    ToolTile {
-                        width: 64px;
-                        glyph: Glyph.more;
-                        title: "";
-                        enabled: !root.busy;
-                        clicked => { root.compose-aspect(root.chosen-aspect); }
-                    }
-                }
-
-                Rectangle { height: 30px; }
-
-                // ── local projects ───────────────────────────────────
-                HorizontalLayout {
-                    height: 40px;
-                    spacing: 10px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        Text {
-                            text: "Local Projects";
-                            color: #2dd4bf;
-                            font-size: 19px;
-                            font-weight: Theme.weight-title;
-                        }
-                    }
-
-                    if root.recents-total > 0: VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            width: count-text.preferred-width + 14px;
-                            height: 20px;
-                            border-radius: self.height / 2;
-                            background: Theme.launch-field;
-
-                            count-text := Text {
-                                text: "\{root.recents-total}";
-                                color: Theme.fg-muted;
-                                font-family: Theme.font-technical;
-                                font-size: Theme.fs-sm;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-
-                    Rectangle { horizontal-stretch: 1; }
-
-                    if root.searchable: VerticalLayout {
-                        alignment: center;
-                        SortSwitch {
-                            first: I18n.t("start.sortRecent");
-                            second: I18n.t("start.sortName");
-                            current: root.sort;
-                            changed(index) => { root.sort-changed(index); }
-                        }
-                    }
-
-                    if root.searchable: VerticalLayout {
-                        alignment: center;
-                        SearchField {
-                            width: Math.min(300px, main.width * 0.3);
-                            sunken: true;
-                            text: root.query;
-                            placeholder: I18n.t("start.searchProjects");
-                            edited(text) => { root.search-edited(text); }
-                        }
-                    }
-                }
-
-                Rectangle { height: root.recents-total == 0 ? 24px : 14px; }
-
-                if root.recents-total == 0: EmptyProjects { }
-
-                if root.recents-total > 0 && root.recents.length == 0: Text {
-                    text: I18n.t1("start.noMatches", root.query);
-                    color: Theme.fg-muted;
-                    font-size: Theme.fs-lg;
-                    wrap: word-wrap;
-                }
-
-                ProjectsGrid {
-                    recents: root.recents;
-                    enabled: !root.busy;
-                    can-reveal: true;
-                    opened(path) => { root.open-recent(path); }
-                    forgotten(path) => { root.forget-recent(path); }
-                    revealed(path) => { root.reveal-recent(path); }
-                }
-            }
-        }
-
-        if flick.interactive: ThinScrollbar {
-            x: parent.width - self.width - 3px;
-            y: 0;
-            height: parent.height;
-            viewport: parent.height;
-            content: flick.content-height;
-            offset: -flick.content-y;
-            scrolled(to) => { flick.content-y = -to; }
-        }
-    }
-}
-
 // The narrow page: a phone held upright, or a desk's window squeezed that
 // far. Stacked the way a phone's own apps are - the greeting with Settings
 // beside it, New project across the width under the thumb, the projects as
@@ -2728,6 +2275,208 @@ component NarrowHome inherits Rectangle {
 // round the whole thing, no shadow. A setup screen is not a dialog floating
 // over something; it *is* the window. Two shapes by the width it is given,
 // since a Slint layout has no wrap; see WideHome and NarrowHome.
+// Halaman depan Gas-kan untuk jendela lebar.
+component HomeCard inherits Pressable {
+    in property <Glyph> glyph;
+    in property <string> title;
+    in property <string> note;
+    in property <bool> strong;
+
+    label: root.title;
+    height: 112px;
+
+    Rectangle {
+        border-radius: Theme.r-lg;
+        border-width: 1px;
+        border-color: root.lit ? Theme.accent : Theme.line;
+        background: root.strong ? Theme.accent : Theme.launch-panel;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 6px;
+            alignment: center;
+
+            Icon {
+                x: 0;
+                glyph: root.glyph;
+                size: 24px;
+                tint: root.strong ? Theme.on-accent : Theme.accent;
+            }
+            Text {
+                text: root.title;
+                color: root.strong ? Theme.on-accent : Theme.fg;
+                font-size: Theme.fs-lg;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.note;
+                color: root.strong ? Theme.on-accent : Theme.fg-muted;
+                font-size: Theme.fs-sm;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+component HomeDesk inherits Rectangle {
+    in property <[RecentProjectData]> recents;
+    in property <int> recents-total;
+    in property <string> query;
+    in property <bool> busy;
+    in property <bool> capcut;
+
+    callback compose();
+    callback compose-aspect(index: int);
+    callback open();
+    callback import-capcut();
+    callback open-settings();
+    callback open-recent(path: string);
+    callback forget-recent(path: string);
+    callback reveal-recent(path: string);
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+
+        Rectangle {
+            width: 216px;
+            border-radius: Theme.r-lg;
+            background: Theme.launch-panel;
+
+            VerticalLayout {
+                padding: 14px;
+                spacing: 6px;
+
+                Text {
+                    text: "Gas-kan";
+                    color: Theme.accent;
+                    font-size: 28px;
+                    font-weight: 800;
+                }
+                Rectangle { height: 10px; }
+                NavRow {
+                    glyph: Glyph.plus;
+                    title: "Proyek baru";
+                    enabled: !root.busy;
+                    clicked => { root.compose(); }
+                }
+                NavRow {
+                    glyph: Glyph.film;
+                    title: "Buka proyek";
+                    enabled: !root.busy;
+                    clicked => { root.open(); }
+                }
+                if root.capcut: NavRow {
+                    glyph: Glyph.import;
+                    title: I18n.t("start.importCapcut");
+                    enabled: !root.busy;
+                    clicked => { root.import-capcut(); }
+                }
+                NavRow {
+                    glyph: Glyph.music;
+                    title: "Playlist (segera hadir)";
+                    enabled: false;
+                }
+                NavRow {
+                    glyph: Glyph.image;
+                    title: "Pengaturan";
+                    clicked => { root.open-settings(); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                Text {
+                    text: "by kangtono";
+                    color: Theme.fg-muted;
+                    font-size: Theme.fs-sm;
+                }
+            }
+        }
+
+        flick := Flickable {
+            content-width: self.width;
+            content-height: Math.max(self.height, body.preferred-height);
+
+            body := VerticalLayout {
+                x: 0;
+                y: 0;
+                width: flick.width;
+                height: self.preferred-height;
+                padding: 12px;
+                spacing: 16px;
+                alignment: start;
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    HomeCard {
+                        horizontal-stretch: 2;
+                        strong: true;
+                        glyph: Glyph.plus;
+                        title: "Buat video 16:9";
+                        note: "Untuk YouTube dan layar lebar";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(0); }
+                    }
+                    HomeCard {
+                        horizontal-stretch: 1;
+                        glyph: Glyph.plus;
+                        title: "Buat video 9:16";
+                        note: "Shorts, Reels, TikTok";
+                        enabled: !root.busy;
+                        clicked => { root.compose-aspect(1); }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    HomeCard {
+                        glyph: Glyph.film;
+                        title: "Subtitle otomatis";
+                        note: "Buat proyek, lalu menu Subtitle";
+                        enabled: !root.busy;
+                        clicked => { root.compose(); }
+                    }
+                    HomeCard {
+                        glyph: Glyph.image;
+                        title: "Gambar bergerak";
+                        note: "Buat proyek, lalu menu Loop";
+                        enabled: !root.busy;
+                        clicked => { root.compose(); }
+                    }
+                    HomeCard {
+                        glyph: Glyph.music;
+                        title: "Lirik lagu";
+                        note: "Segera hadir";
+                        enabled: false;
+                    }
+                }
+
+                Text {
+                    text: "Proyek saya (" + root.recents-total + ")";
+                    color: Theme.fg;
+                    font-size: Theme.fs-lg;
+                    font-weight: 700;
+                }
+
+                if root.recents-total == 0: EmptyProjects { }
+
+                if root.recents-total > 0 && root.recents.length == 0: Text {
+                    text: I18n.t1("start.noMatches", root.query);
+                    color: Theme.fg-muted;
+                }
+
+                ProjectsGrid {
+                    recents: root.recents;
+                    enabled: !root.busy;
+                    can-reveal: true;
+                    opened(path) => { root.open-recent(path); }
+                    forgotten(path) => { root.forget-recent(path); }
+                    revealed(path) => { root.reveal-recent(path); }
+                }
+            }
+        }
+    }
+}
+
 export component StartScreen inherits Rectangle {
     /// The projects the grid shows: the search applied and the sort.
     in property <[RecentProjectData]> recents;
@@ -2766,27 +2515,22 @@ export component StartScreen inherits Rectangle {
     background: Theme.launch-page;
     clip: true;
 
-    if !root.narrow: WideHome {
+    if !root.narrow: HomeDesk {
         width: root.width;
         height: root.height;
         recents: root.recents;
         recents-total: root.recents-total;
         query: root.query;
-        sort: root.sort;
         busy: root.busy;
-        version: root.version;
         capcut: root.capcut;
-        aspect: root.aspect;
         compose => { root.compose(); }
         compose-aspect(index) => { root.compose-aspect(index); }
         open => { root.open(); }
         import-capcut => { root.import-capcut(); }
+        open-settings => { root.open-settings(); }
         open-recent(path) => { root.open-recent(path); }
         forget-recent(path) => { root.forget-recent(path); }
         reveal-recent(path) => { root.reveal-recent(path); }
-        search-edited(query) => { root.search-edited(query); }
-        sort-changed(sort) => { root.sort-changed(sort); }
-        link(name) => { root.link(name); }
     }
 
     if root.narrow: NarrowHome {

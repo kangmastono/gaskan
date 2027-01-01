@@ -672,41 +672,6 @@ export component MediaCard inherits Rectangle {
                     }
                 }
 
-                // The add button: a round + in the thumbnail's bottom
-                // right corner, always there. One click puts the media
-                // on the timeline at the playhead - the same as a
-                // double click on the card - and the preview shows it.
-                // Its own touch area, inside the card's, so the press
-                // does not also select or start a drag.
-                Rectangle {
-                    x: parent.width - self.width - 4px;
-                    y: parent.height - self.height - 4px;
-                    width: 22px;
-                    height: 22px;
-                    border-radius: 11px;
-                    background: add.has-hover ? Theme.accent : Theme.scrim;
-                    border-width: 1px;
-                    border-color: Theme.accent;
-
-                    Icon {
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
-                        glyph: Glyph.plus;
-                        size: 12px;
-                        tint: add.has-hover ? Theme.on-accent : Theme.accent;
-                    }
-
-                    add := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.activated(); }
-                    }
-
-                    Tip {
-                        text: "Add to timeline";
-                        active: add.has-hover;
-                    }
-                }
-
                 // Hover-only: a permanent delete button on every card in a
                 // full bin is one bin's worth of invitations to lose work.
                 if card.has-hover: Rectangle {
@@ -755,6 +720,46 @@ export component MediaCard inherits Rectangle {
                 y: card.mouse-y + 4px;
                 source: Payload.preview("media:\{root.item.id}");
             }
+        }
+    }
+
+    // The add button, in the thumbnail's bottom right corner: one click
+    // puts the media on the timeline at the playhead. A sibling of the
+    // DragArea, not a child: inside it, a click that moved a few pixels
+    // became a drag and was lost. The target is larger than the circle.
+    Rectangle {
+        x: root.width - self.width;
+        y: root.width * 9 / 16 - self.height;
+        width: 36px;
+        height: 36px;
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 28px;
+            height: 28px;
+            border-radius: 14px;
+            background: add.has-hover ? Theme.accent : Theme.scrim;
+            border-width: 1.5px;
+            border-color: Theme.accent;
+
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Glyph.plus;
+                size: 16px;
+                tint: add.has-hover ? Theme.on-accent : Theme.accent;
+            }
+        }
+
+        add := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.activated(); }
+        }
+
+        Tip {
+            text: "Add to timeline";
+            active: add.has-hover;
         }
     }
 }
@@ -1901,7 +1906,7 @@ export component TemplatePresetGrid inherits Rectangle {
             from: #155eef, to: #7c3aed },
         { id: "gaming-intro", label: "Gaming Intro", sample: "GAME ON",
             from: #00c2ff, to: #ff2ea6 },
-        { id: "spectrum-ring", label: "Spectrum Ring", sample: "◎ GASKAN BRO",
+        { id: "spectrum-ring", label: "Spectrum Ring", sample: "◎ Gas-kan BRO",
             from: #0a3a5e, to: #0a5e3a },
         { id: "like", label: "Like", sample: "Like",
             from: #155eef, to: #0b2a5b },

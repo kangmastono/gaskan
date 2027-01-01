@@ -36,9 +36,9 @@
 ; One id for the life of the product, so an install over an older one is
 ; an upgrade and not a second copy.
 AppId={{E62B9C0A-A21A-4370-9B01-E91935DAAFDA}
-AppName=GASKAN
+AppName=Gas-kan
 AppVersion={#Version}
-AppVerName=GASKAN {#Version}
+AppVerName=Gas-kan {#Version}
 AppPublisher=GASKAN (based on Concat, AGPL-3.0-or-later)
 AppPublisherURL=https://github.com/jub0t/Concat
 AppSupportURL=https://github.com/jub0t/Concat/issues
@@ -52,7 +52,7 @@ OutputDir={#Out}
 OutputBaseFilename=GASKAN-{#Version}-windows-{#Suffix}-setup
 SetupIconFile=..\icons\gaskan.ico
 UninstallDisplayIcon={app}\gaskan.ico
-UninstallDisplayName=GASKAN
+UninstallDisplayName=Gas-kan
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -112,12 +112,18 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\icons\gaskan.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; The shortcuts under the old spelling, so an upgrade leaves one of each.
+Type: files; Name: "{autoprograms}\GASKAN.lnk"
+Type: files; Name: "{autoprograms}\GASKAN (safe graphics).lnk"
+Type: files; Name: "{autodesktop}\GASKAN.lnk"
+
 [Icons]
-Name: "{autoprograms}\GASKAN"; Filename: "{app}\gaskan.exe"; IconFilename: "{app}\gaskan.ico"
+Name: "{autoprograms}\Gas-kan"; Filename: "{app}\gaskan.exe"; IconFilename: "{app}\gaskan.ico"
 ; The way in when a graphics driver draws the window as coloured squares:
 ; it turns off Settings > General > Draw on the GPU, which that window hides.
-Name: "{autoprograms}\GASKAN (safe graphics)"; Filename: "{app}\gaskan.exe"; Parameters: "--software"; IconFilename: "{app}\gaskan.ico"
-Name: "{autodesktop}\GASKAN"; Filename: "{app}\gaskan.exe"; IconFilename: "{app}\gaskan.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Gas-kan (safe graphics)"; Filename: "{app}\gaskan.exe"; Parameters: "--software"; IconFilename: "{app}\gaskan.ico"
+Name: "{autodesktop}\Gas-kan"; Filename: "{app}\gaskan.exe"; IconFilename: "{app}\gaskan.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\gaskan.exe"; Description: "{cm:LaunchProgram,GASKAN}"; Flags: nowait postinstall skipifsilent
