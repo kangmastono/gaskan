@@ -1767,7 +1767,42 @@ export component ShapeGrid inherits Rectangle {
             fill: #155eef, stroke: #155eef },
     ];
 
-    property <[ShapeCardData]> showing: root.category == 1 ? root.shapes
+    // The Trend shelf, the first one the Stickers page shows.
+    property <[ShapeCardData]> trend: [
+        { id: "sticker-trend-arrow-cyan", label: "Neon Cyan",
+            commands: "M2 9h12V4l8 8-8 8v-5H2z",
+            fill: #22e4ff, stroke: #ffffff },
+        { id: "sticker-trend-arrow-pink", label: "Neon Pink",
+            commands: "M2 9h12V4l8 8-8 8v-5H2z",
+            fill: #ff3df2, stroke: #ffffff },
+        { id: "sticker-trend-arrow-yellow", label: "Neon Yellow",
+            commands: "M2 9h12V4l8 8-8 8v-5H2z",
+            fill: #ffd400, stroke: #ffffff },
+        { id: "sticker-trend-arrow-red", label: "Bold Red",
+            commands: "M2 9h12V4l8 8-8 8v-5H2z",
+            fill: #ff2d2d, stroke: #ffffff },
+        { id: "sticker-trend-arrow-blue", label: "Neon Blue",
+            commands: "M2 9h12V4l8 8-8 8v-5H2z",
+            fill: #3b82ff, stroke: #ffffff },
+        { id: "sticker3d-heart-red", label: "3D Heart",
+            commands: "M12 21C-4 10 6-1 12 7c6-8 16 3 0 14z",
+            fill: #ff3b5c, stroke: #ffffff },
+        { id: "sticker3d-thumb-blue", label: "3D Like",
+            commands: "M2 11h4v10H2z M8 21V11l5-9c3 0 2 4 2 7h6l-2 12z",
+            fill: #2f7bff, stroke: #ffffff },
+        { id: "sticker3d-bell-gold", label: "3D Bell",
+            commands: "M12 2a6 6 0 0 1 6 6v6l3 4H3l3-4V8a6 6 0 0 1 6-6z M9 20h6l-3 3z",
+            fill: #ffc21a, stroke: #ffffff },
+        { id: "sticker3d-subscribe", label: "Subscribe Button",
+            commands: "M4 8h16a3 3 0 0 1 0 8H4a3 3 0 0 1 0-8z",
+            fill: #e01e2b, stroke: #ffffff },
+        { id: "sticker3d-play-red", label: "Play Button",
+            commands: "M4 3l17 9-17 9z",
+            fill: #ff2d2d, stroke: #ffffff },
+    ];
+
+    property <[ShapeCardData]> showing: root.category == 9 ? root.trend
+        : root.category == 1 ? root.shapes
         : root.category == 2 ? root.badges
         : root.category == 3 ? root.arrows
         : root.category == 4 ? root.glow
@@ -1942,7 +1977,7 @@ export component TemplatePresetGrid inherits Rectangle {
 export component SubscribeGrid inherits Rectangle {
     callback placed(id: string);
 
-    property <[TemplatePresetData]> presets: [
+    in property <[TemplatePresetData]> presets: [
         { id: "subscribe-red-white", label: "Subscribe", sample: "SUBSCRIBE",
             from: #ff2e2e, to: #c1121f },
         { id: "like-cyan", label: "Like", sample: "Like",
@@ -1999,7 +2034,9 @@ export component SubscribeGrid inherits Rectangle {
 export component AnimatedGrid inherits Rectangle {
     callback placed(id: string, label: string);
 
-    property <[TemplatePresetData]> presets: [
+    in property <[TemplatePresetData]> presets: [
+        { id: "gaskan.soft-spectrum", label: "Spektrum Halus", sample: "ııllIllıı",
+            from: #2a1050, to: #061c2c },
         { id: "gaskan.beat-ring", label: "Circular Spectrum", sample: "◉",
             from: #7c3aed, to: #12b76a },
         { id: "gaskan.beat-bars", label: "Beat Bars", sample: "▂▅▃▇▅▂▆",
@@ -2261,7 +2298,7 @@ export component MediaPane inherits Rectangle {
     property <int> text-category;
     /// The Stickers page's shelf: 0 = All, 1 = Shapes, 2 = Badges,
     /// 3 = Arrows & Lines, 4 = Glow.
-    property <int> stickers-category;
+    property <int> stickers-category: 9;
     /// The Templates page's shelf: 0 = Built-in, 1 = My Templates.
     property <int> templates-category;
     property <bool> stickers-open: true;
@@ -2766,9 +2803,9 @@ export component MediaPane inherits Rectangle {
                         }
                         if root.stickers-open: CategoryRow {
                             height: 24px;
-                            label: I18n.t("common.all");
-                            current: root.stickers-category == 0;
-                            clicked => { root.stickers-category = 0; }
+                            label: "Trend";
+                            current: root.stickers-category == 9;
+                            clicked => { root.stickers-category = 9; }
                         }
                         if root.stickers-open: CategoryRow {
                             height: 24px;
@@ -3387,6 +3424,87 @@ export component MediaPane inherits Rectangle {
                         font-weight: 700;
                     }
                     AnimatedGrid {
+                        placed(id, label) => { root.apply-filter(id, label); }
+                    }
+                }
+
+                if root.tab == 2 && root.stickers-category == 9: VerticalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+
+                    ShapeGrid {
+                        category: 9;
+                        placed(shape, label) => { root.add-shape(shape, label); }
+                    }
+                    Text {
+                        text: "Cahaya dan cuaca (transparan)";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    AnimatedGrid {
+                        presets: [
+                            { id: "gaskan.fx-disco", label: "Lampu Disko", sample: "✦",
+                                from: #3a0a4a, to: #070b14 },
+                            { id: "gaskan.fx-sun", label: "Cahaya Matahari",
+                                sample: "☀", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-moon", label: "Cahaya Bulan",
+                                sample: "☾", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-stars", label: "Cahaya Bintang",
+                                sample: "✦ ✧", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-blue-lamp", label: "Lampu Biru",
+                                sample: "●", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-meteor", label: "Bintang Jatuh",
+                                sample: "☄", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-snow", label: "Salju",
+                                sample: "❄ ❄", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-rain", label: "Hujan",
+                                sample: "╱╱╱", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-cloud", label: "Awan Bergerak",
+                                sample: "☁", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-smoke", label: "Asap Rokok",
+                                sample: "≋", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-candle", label: "Lampu Lilin",
+                                sample: "♠", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-lightning", label: "Kilat Petir",
+                                sample: "⚡", from: #1d2a44, to: #070b14 },
+                            { id: "gaskan.fx-fog", label: "Kabut",
+                                sample: "≡", from: #1d2a44, to: #070b14 },
+                        ];
+                        placed(id, label) => { root.apply-filter(id, label); }
+                    }
+                    Text {
+                        text: "Like, Share, Komentar";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    SubscribeGrid {
+                        presets: [
+                            { id: "trend-like", label: "Like",
+                                sample: "LIKE", from: #6bb8ff, to: #155eef },
+                            { id: "trend-share", label: "Share",
+                                sample: "SHARE", from: #7ee081, to: #12803c },
+                            { id: "trend-komentar", label: "Komentar",
+                                sample: "KOMENTAR", from: #ffc46b, to: #d9660d },
+                        ];
+                        placed(id) => { root.add-template(id); }
+                    }
+                    Text {
+                        text: "Spektrum";
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        font-weight: 700;
+                    }
+                    AnimatedGrid {
+                        presets: [
+                            { id: "gaskan.soft-spectrum", label: "Spektrum Halus",
+                                sample: "ııllIllıı", from: #2a1050, to: #061c2c },
+                            { id: "gaskan.waveform-thin", label: "Waveform Line",
+                                sample: "∿∿∿", from: #14181d, to: #05070a },
+                            { id: "gaskan.wave-line", label: "Wave Line",
+                                sample: "∿∿∿", from: #1d2733, to: #0c1118 },
+                        ];
                         placed(id, label) => { root.apply-filter(id, label); }
                     }
                 }

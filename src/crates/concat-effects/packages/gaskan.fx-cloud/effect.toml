@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Gaskan Bro contributors
+
+format = 2
+
+[effect]
+id = "gaskan.fx-cloud"
+name = "Awan Bergerak"
+kind = "effect"
+category = "Beat"
+order = 27
+description = "Awan Bergerak as a transparent sticker, drawn over the picture."
+
+[[param]]
+key = "speed"
+label = "Kecepatan"
+min = 10
+max = 300
+step = 1
+default = 100
+
+[[param]]
+key = "amount"
+label = "Kekuatan"
+min = 0
+max = 100
+step = 1
+default = 75
+
+[[param]]
+key = "color"
+label = "Warna"
+type = "color"
+min = 0
+max = 4294967295
+default = 4294967295
+
+[[param]]
+key = "pos_x"
+label = "Posisi X"
+group = "Posisi"
+unit = "%"
+min = -50
+max = 150
+step = 1
+default = 50
+
+[[param]]
+key = "pos_y"
+label = "Posisi Y"
+group = "Posisi"
+unit = "%"
+min = -50
+max = 150
+step = 1
+default = 50
+
+[[param]]
+key = "zoom_x"
+label = "Lebar"
+group = "Posisi"
+unit = "%"
+min = 5
+max = 400
+step = 1
+default = 100
+
+[[param]]
+key = "zoom_y"
+label = "Tinggi"
+group = "Posisi"
+unit = "%"
+min = 5
+max = 400
+step = 1
+default = 100
+
+[wgsl]
+entry = "effect.wgsl"

@@ -1124,6 +1124,66 @@ pub fn shape_preset(name: &str) -> Option<ShapeStyle> {
             }),
             ..base.clone()
         },
+        "sticker-trend-arrow-cyan" => {
+            let ink = Color::rgb(0x22, 0xe4, 0xff);
+            ShapeStyle {
+                kind: ShapeKind::Arrow,
+                width: 0.5,
+                stroke: Some(ink),
+                stroke_width: 0.045,
+                end_head: Some(LineHead::Triangle),
+                shadow: glow(ink),
+                ..base.clone()
+            }
+        }
+        "sticker-trend-arrow-pink" => {
+            let ink = Color::rgb(0xff, 0x3d, 0xf2);
+            ShapeStyle {
+                kind: ShapeKind::Arrow,
+                width: 0.5,
+                stroke: Some(ink),
+                stroke_width: 0.045,
+                end_head: Some(LineHead::Triangle),
+                shadow: glow(ink),
+                ..base.clone()
+            }
+        }
+        "sticker-trend-arrow-yellow" => {
+            let ink = Color::rgb(0xff, 0xd4, 0x00);
+            ShapeStyle {
+                kind: ShapeKind::Arrow,
+                width: 0.5,
+                stroke: Some(ink),
+                stroke_width: 0.045,
+                end_head: Some(LineHead::Arrow),
+                shadow: glow(ink),
+                ..base.clone()
+            }
+        }
+        "sticker-trend-arrow-red" => {
+            let ink = Color::rgb(0xff, 0x2d, 0x2d);
+            ShapeStyle {
+                kind: ShapeKind::Arrow,
+                width: 0.5,
+                stroke: Some(ink),
+                stroke_width: 0.09,
+                end_head: Some(LineHead::Triangle),
+                shadow: glow(ink),
+                ..base.clone()
+            }
+        }
+        "sticker-trend-arrow-blue" => {
+            let ink = Color::rgb(0x3b, 0x82, 0xff);
+            ShapeStyle {
+                kind: ShapeKind::Arrow,
+                width: 0.5,
+                stroke: Some(ink),
+                stroke_width: 0.045,
+                end_head: Some(LineHead::Arrow),
+                shadow: glow(ink),
+                ..base.clone()
+            }
+        }
         "sticker-arrow-red" => ShapeStyle {
             kind: ShapeKind::Arrow,
             width: 0.55,

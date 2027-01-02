@@ -557,6 +557,27 @@ impl Studio {
                 "SUBSCRIBE",
                 Some(button_icon(ShapeKind::Heart)),
             ),
+            "trend-like" => subscribe(
+                at,
+                rgb(0x6b, 0xb8, 0xff),
+                rgb(0x15, 0x5e, 0xef),
+                "LIKE",
+                Some(button_icon(ShapeKind::Thumb)),
+            ),
+            "trend-share" => subscribe(
+                at,
+                rgb(0x7e, 0xe0, 0x81),
+                rgb(0x12, 0x80, 0x3c),
+                "SHARE",
+                Some(button_icon(ShapeKind::Hand)),
+            ),
+            "trend-komentar" => subscribe(
+                at,
+                rgb(0xff, 0xc4, 0x6b),
+                rgb(0xd9, 0x66, 0x0d),
+                "KOMENTAR",
+                None,
+            ),
             "subscribe-bell" => subscribe(
                 at,
                 rgb(0xff, 0x9e, 0xd6),

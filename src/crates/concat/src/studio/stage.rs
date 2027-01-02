@@ -26,11 +26,12 @@ fn write_number(clip: &mut Item, property: KeyProperty, value: f64, at: Tick) {
 /// they can be dragged and resized on the monitor like a picture.
 /// Other layers treat everything beneath them and have no box.
 pub(super) fn animated_sticker(clip: &Item) -> Option<(f64, f64, f64, f64)> {
-    const PACKAGES: [&str; 11] = [
+    const PACKAGES: [&str; 25] = [
         "gaskan.beat-ring",
         "gaskan.beat-bars",
         "gaskan.wave-line",
         "gaskan.waveform-thin",
+        "gaskan.soft-spectrum",
         "gaskan.neon-city-bars",
         "gaskan.rainbow-bars",
         "gaskan.ring-blue-green",
@@ -38,6 +39,19 @@ pub(super) fn animated_sticker(clip: &Item) -> Option<(f64, f64, f64, f64)> {
         "gaskan.music-staff",
         "gaskan.rainbow-flowers",
         "gaskan.glow-runner",
+        "gaskan.fx-sun",
+        "gaskan.fx-moon",
+        "gaskan.fx-stars",
+        "gaskan.fx-meteor",
+        "gaskan.fx-snow",
+        "gaskan.fx-rain",
+        "gaskan.fx-cloud",
+        "gaskan.fx-smoke",
+        "gaskan.fx-candle",
+        "gaskan.fx-lightning",
+        "gaskan.fx-fog",
+        "gaskan.fx-blue-lamp",
+        "gaskan.fx-disco",
     ];
     let effect = doc_view::chain(&clip.effects).into_iter().next()?;
     if !PACKAGES.contains(&effect.package.as_str()) {
